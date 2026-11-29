@@ -12,11 +12,12 @@ import { db, isFirebaseConfigured } from '../config/firebase';
 import type { StudentRecord, UserProfile } from '../utils/studentRecords';
 import { studentRecordStore } from '../utils/studentRecords';
 import type { QuizQuestion } from '../data/questionsData';
-import { questionStore } from '../data/questionsData';
+import { DEFAULT_QUESTIONS, questionStore } from '../data/questionsData';
 
 const COLLECTION_USERS = 'chemverse_users';
 const COLLECTION_STUDENTS = 'chemverse_students';
 const COLLECTION_QUESTIONS = 'chemverse_questions';
+const CURRENT_QUESTIONS_BANK_VERSION = 3;
 
 /**
  * Layanan Sinkronisasi Cloud Firebase Firestore untuk ChemVerse
@@ -186,6 +187,7 @@ export const firebaseService = {
       const bankDocRef = doc(db, COLLECTION_QUESTIONS, 'default_bank');
       await setDoc(bankDocRef, {
         items: questions,
+        bankVersion: CURRENT_QUESTIONS_BANK_VERSION,
         updatedAt: serverTimestamp(),
       });
       console.log('☁️ Bank soal berhasil disinkronkan ke Firestore.');
@@ -211,7 +213,22 @@ export const firebaseService = {
       if (snap.exists()) {
         const data = snap.data();
         if (data && Array.isArray(data.items) && data.items.length > 0) {
-          return data.items as QuizQuestion[];
+          const cloudItems = data.items as QuizQuestion[];
+          const cloudVersion = typeof data.bankVersion === 'number' ? data.bankVersion : 1;
+
+          // Jika bank soal cloud berasal dari versi lama, gabungkan soal bawaan terbaru yang belum ada
+          if (cloudVersion < CURRENT_QUESTIONS_BANK_VERSION) {
+            const existingIds = new Set(cloudItems.map((q) => q.id));
+            const newDefaults = DEFAULT_QUESTIONS.filter((q) => !existingIds.has(q.id));
+            if (newDefaults.length > 0) {
+              const merged = [...cloudItems, ...newDefaults];
+              questionStore.saveQuestions(merged);
+              await this.saveQuestionsToCloud(merged);
+              return merged;
+            }
+          }
+
+          return cloudItems;
         }
       }
 

@@ -227,7 +227,7 @@ function App() {
     if (isFirebaseConfigured) {
       firebaseService.saveQuestionsToCloud(defaultList);
     }
-    triggerToast('Bank soal dikembalikan ke 4 soal standar Kurikulum Merdeka.');
+    triggerToast('Bank soal dikembalikan ke daftar soal standar Kurikulum Merdeka.');
   };
 
   /**
@@ -386,6 +386,7 @@ function App() {
             <LearningCardsRow
               onSelectSubtopic={(subId) => handleOpenStudySheet(subId)}
               onSeeAll={() => handleOpenStudySheet('1.1')}
+              totalQuestions={questions.length}
             />
 
             {/* BAHAN ANIMASI BELAJAR INTERAKTIF DI BERANDA */}
