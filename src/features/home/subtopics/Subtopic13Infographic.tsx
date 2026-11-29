@@ -13,7 +13,9 @@ import {
   Tag,
   ArrowLeft,
   ArrowRight,
+  PlayCircle,
 } from 'lucide-react';
+import { ElectrolysisVideoPlayer } from '../../../components/chemistry/ElectrolysisVideoPlayer';
 
 interface Subtopic13InfographicProps {
   onPrev: () => void;
@@ -69,6 +71,23 @@ export const Subtopic13Infographic: React.FC<Subtopic13InfographicProps> = ({ on
             Mengidentifikasi bagian-bagian sel elektrolisis dan menjelaskan fungsi dari setiap komponen.
           </p>
         </div>
+      </div>
+
+      {/* 2.5 Video Animasi Pembelajaran Interaktif */}
+      <div className="info-card" style={{ borderColor: '#a5b4fc', boxShadow: '0 4px 20px rgba(99, 102, 241, 0.08)' }}>
+        <div className="info-card-header" style={{ marginBottom: '0.25rem' }}>
+          <div className="info-card-icon-sq purple">
+            <PlayCircle size={20} />
+          </div>
+          <div>
+            <h3 className="info-card-title">Video Animasi: Prinsip Kerja Sel Elektrolisis</h3>
+            <p style={{ margin: 0, fontSize: '0.825rem', color: '#64748b' }}>
+              Simulasi interaktif dengan narasi terpandu: amati pompa elektron dari baterai, ion Cu²⁺ menuju katode, dan pelepasan gelembung O₂ di anode.
+            </p>
+          </div>
+        </div>
+
+        <ElectrolysisVideoPlayer />
       </div>
 
       {/* 3. Dua Kolom Utama */}
