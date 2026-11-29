@@ -81,14 +81,14 @@ export const Module1Card: React.FC<Module1CardProps> = ({ module, onOpenStudyShe
               </div>
             </div>
 
-            {/* Kartu Bagian Belajar (Subtopik 1.1 - 1.4) */}
+            {/* Kartu Bagian Belajar (Subtopik 1.1 - 1.5) */}
             <div className="subtopics-container">
               <div className="subtopics-header">
                 <div className="subtopics-title-group">
                   <Layers size={18} className="subtopics-icon" />
                   <h3 className="box-title">Daftar Bagian Belajar Laboratorium</h3>
                 </div>
-                <span className="text-muted text-sm">4 Bagian Terstruktur</span>
+                <span className="text-muted text-sm">{module.subtopics.length} Bagian Terstruktur</span>
               </div>
 
               <div className="subtopics-grid">

@@ -29,7 +29,7 @@ const STORAGE_KEY_USER = 'chemverse_active_user_v2';
 /**
  * ChemVerse App - Modern Chemistry Learning Platform
  * Mendukung 2 Peran Utama:
- * 1. Akun Siswa: Mengakses beranda belajar, mengerjakan kuis 1.4, nilai otomatis tersimpan.
+ * 1. Akun Siswa: Mengakses beranda belajar, mengerjakan kuis 1.5, nilai otomatis tersimpan.
  * 2. Akun Guru: Mengakses Dashboard Guru (melihat data siswa, export ke Excel, menambah & mengubah soal).
  */
 function App() {
@@ -382,7 +382,7 @@ function App() {
               onStartLearning={() => setIsModulAjarOpen(true)}
               onOpenVirtualLab={() => setIsVirtualLabOpen(true)}
             />
-            {/* 4 Kartu Bagian Belajar Utama */}
+            {/* 5 Kartu Bagian Belajar Utama */}
             <LearningCardsRow
               onSelectSubtopic={(subId) => handleOpenStudySheet(subId)}
               onSeeAll={() => handleOpenStudySheet('1.1')}

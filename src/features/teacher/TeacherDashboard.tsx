@@ -440,7 +440,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
             <div>
               <h2 className="section-title">Bank Soal Sel Elektrolisis</h2>
               <p className="section-subtitle">
-                Soal-soal ini langsung tampil pada kuis <strong>1.4 Cek Pemahaman</strong> siswa.
+                Soal-soal ini langsung tampil pada kuis <strong>1.5 Cek Pemahaman</strong> siswa.
                 Anda dapat menambah soal baru, mengubah opsi & pembahasan, atau menghapus soal.
               </p>
             </div>

@@ -391,7 +391,7 @@ export const Subtopic13Infographic: React.FC<Subtopic13InfographicProps> = ({ on
           className="info-nav-btn primary"
           onClick={onNext}
         >
-          <span>Mulai Kuis (Cek Pemahaman)</span>
+          <span>Lanjut ke 1.4 Hukum Faraday</span>
           <ArrowRight size={16} />
         </button>
       </div>

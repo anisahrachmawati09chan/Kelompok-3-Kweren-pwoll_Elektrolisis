@@ -47,12 +47,21 @@ export const LearningHistoryView: React.FC<LearningHistoryViewProps> = ({
   const timelineEvents = [
     {
       id: 'e1',
-      title: 'Pengerjaan Evaluasi Formatif 1.4',
+      title: 'Pengerjaan Evaluasi Formatif 1.5',
       desc: `Mengerjakan ${questions.length} butir soal pilihan ganda, PG kompleks, dan menjodohkan dengan capaian ${currentScore}/${maxScore} (${percentage}%).`,
       time: studentRec?.loginTime || 'Hari ini',
       type: 'quiz',
       status: studentRec?.status || 'Sedang Belajar',
       badge: isPassedKKM ? 'Tuntas KKM' : 'Perlu Pengayaan',
+    },
+    {
+      id: 'e1b',
+      title: 'Eksplorasi Modul 1.4: Hukum Faraday 1 dan 2',
+      desc: 'Mempelajari rumus kuantitatif massa zat (w = e·i·t / 96.500), sel dirangkai seri (Faraday II), serta perhitungan volume gas STP/RTP.',
+      time: 'Tercatat',
+      type: 'study',
+      status: 'Selesai Dipelajari',
+      badge: 'Modul Aktif',
     },
     {
       id: 'e2',
@@ -124,10 +133,10 @@ export const LearningHistoryView: React.FC<LearningHistoryViewProps> = ({
           <button
             type="button"
             className="btn btn-primary"
-            onClick={() => onOpenStudySheet('1.4')}
+            onClick={() => onOpenStudySheet('1.5')}
           >
             <RotateCcw size={16} />
-            <span>Kerjakan Kuis 1.4</span>
+            <span>Kerjakan Kuis 1.5</span>
           </button>
         </div>
       </div>
@@ -325,7 +334,7 @@ export const LearningHistoryView: React.FC<LearningHistoryViewProps> = ({
                         <button
                           type="button"
                           className="btn-table-action"
-                          onClick={() => onOpenStudySheet('1.4')}
+                          onClick={() => onOpenStudySheet('1.5')}
                           title="Buka Lembar Soal"
                         >
                           <span>Buka</span>

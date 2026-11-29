@@ -537,11 +537,11 @@
   color: var(--dash-sidebar-bg);
 }
 
-/* 4 Highlighted Learning Cards Grid */
+/* 5 Highlighted Learning Cards Grid */
 .learning-cards-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 1.25rem;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 1rem;
 }
 
 .learning-card-modern {
@@ -594,6 +594,11 @@
   color: #0891b2;
 }
 
+.card-icon-bubble.theme-emerald {
+  background-color: #d1fae5;
+  color: #059669;
+}
+
 .card-icon-bubble.theme-rose {
   background-color: #ffe4e6;
   color: #e11d48;
@@ -641,6 +646,10 @@
 
 .fill-cyan {
   background: linear-gradient(90deg, #06b6d4, #3b82f6);
+}
+
+.fill-emerald {
+  background: linear-gradient(90deg, #10b981, #059669);
 }
 
 .fill-rose {
@@ -933,6 +942,12 @@
 /* --------------------------------------------------------------------------
    Mobile & Responsive Breakpoints
    -------------------------------------------------------------------------- */
+@media (max-width: 1280px) {
+  .learning-cards-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
 @media (max-width: 1080px) {
   .learning-cards-grid {
     grid-template-columns: repeat(2, 1fr);

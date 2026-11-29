@@ -305,7 +305,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({
                   <strong>Modul Belajar (Modul 1 Aktif)</strong>
                   <p>
                     Klik kartu modul pada beranda untuk membuka lembar kerja interaktif:
-                    Reaksi Redoks, Sel Volta vs Elektrolisis, Komponen Sel, dan Cek Pemahaman.
+                    Reaksi Redoks, Sel Volta vs Elektrolisis, Komponen Sel, Hukum Faraday 1 dan 2, dan Cek Pemahaman.
                   </p>
                 </div>
               </div>
