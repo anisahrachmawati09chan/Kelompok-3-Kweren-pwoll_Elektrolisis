@@ -38,6 +38,144 @@ export interface TrueFalseQuestion {
 export type QuizQuestion = MultipleChoiceQuestion | TrueFalseQuestion;
 
 export const DEFAULT_QUESTIONS: QuizQuestion[] = [
+  /* ── SOAL HOTS TAMBAHAN (dari Soal_HOTS_Sel_Elektrolisis.pdf) ── */
+  {
+    id: 'hots1',
+    type: 'multiple_choice',
+    title: 'Soal HOTS 1',
+    topic: 'Identifikasi Komponen Sel Elektrolisis',
+    questionText:
+      'Perhatikan pernyataan berikut mengenai komponen sel elektrolisis. Pasangan yang BENAR antara komponen dan fungsinya adalah ….',
+    options: [
+      { key: 'A', text: 'Katode → tempat oksidasi; Anode → tempat reduksi', isCorrect: false },
+      { key: 'B', text: 'Sumber arus DC → menghasilkan energi kimia dari reaksi redoks spontan', isCorrect: false },
+      { key: 'C', text: 'Katode → tempat reduksi (menerima elektron); Anode → tempat oksidasi (melepas elektron)', isCorrect: true },
+      { key: 'D', text: 'Larutan elektrolit → menghantarkan elektron antara dua elektroda', isCorrect: false },
+      { key: 'E', text: 'Anode → bermuatan negatif pada sel elektrolisis', isCorrect: false },
+    ],
+    explanation:
+      'Aturan KRAO: Katode = Reduksi (tempat ion positif / kation menerima elektron), Anode = Oksidasi (tempat ion negatif / anion melepas elektron). Larutan elektrolit menghantarkan ion (bukan elektron). Sumber DC mengubah energi listrik menjadi energi kimia. Anode pada sel elektrolisis bermuatan positif (berbeda dengan sel Volta).',
+  },
+  {
+    id: 'hots2',
+    type: 'multiple_choice',
+    title: 'Soal HOTS 2',
+    topic: 'Perbedaan Sel Volta & Sel Elektrolisis',
+    questionText:
+      'Dua siswa berdebat tentang perbedaan sel Volta dan sel elektrolisis. Siswa A berkata: "Pada sel Volta, anode bermuatan negatif karena melepaskan elektron." Siswa B berkata: "Pada sel elektrolisis, anode juga bermuatan negatif karena sama-sama tempat oksidasi." Manakah pernyataan yang benar?',
+    options: [
+      { key: 'A', text: 'Hanya Siswa A yang benar', isCorrect: true },
+      { key: 'B', text: 'Hanya Siswa B yang benar', isCorrect: false },
+      { key: 'C', text: 'Keduanya benar', isCorrect: false },
+      { key: 'D', text: 'Keduanya salah', isCorrect: false },
+      { key: 'E', text: 'Tidak dapat ditentukan tanpa data lebih lanjut', isCorrect: false },
+    ],
+    explanation:
+      'Siswa A benar: pada sel Volta, anode melepaskan elektron ke sirkuit luar sehingga bermuatan negatif. Siswa B salah: pada sel elektrolisis, anode dihubungkan ke kutub positif sumber DC sehingga bermuatan positif — meski keduanya tempat oksidasi, polaritas elektroda berbeda antara sel Volta dan sel elektrolisis.',
+  },
+  {
+    id: 'hots3',
+    type: 'multiple_choice',
+    title: 'Soal HOTS 3',
+    topic: 'Elektrolisis Larutan dengan Elektroda Aktif',
+    questionText:
+      'Larutan CuSO₄ dielektrolisis menggunakan elektroda tembaga (Cu) aktif. Pernyataan yang TEPAT mengenai proses yang terjadi adalah ….',
+    options: [
+      { key: 'A', text: 'Anode: 2H₂O → O₂ + 4H⁺ + 4e⁻; massa anode berkurang', isCorrect: false },
+      { key: 'B', text: 'Anode: Cu → Cu²⁺ + 2e⁻; massa anode berkurang; massa katode bertambah', isCorrect: true },
+      { key: 'C', text: 'Katode: Cu²⁺ + 2e⁻ → Cu; anode: 2H₂O → O₂ + 4H⁺ + 4e⁻', isCorrect: false },
+      { key: 'D', text: 'Konsentrasi CuSO₄ meningkat seiring berjalannya elektrolisis', isCorrect: false },
+      { key: 'E', text: 'Massa anode dan katode sama-sama bertambah', isCorrect: false },
+    ],
+    explanation:
+      'Elektroda aktif Cu tidak inert — akan teroksidasi di anode (Cu → Cu²⁺ + 2e⁻), sehingga massa anode berkurang. Di katode, Cu²⁺ tereduksi menjadi Cu, sehingga massa katode bertambah. Konsentrasi larutan CuSO₄ relatif tetap karena Cu yang lepas dari anode menggantikan Cu²⁺ yang diendapkan di katode (prinsip pemurnian tembaga).',
+  },
+  {
+    id: 'hots4',
+    type: 'multiple_choice',
+    title: 'Soal HOTS 4',
+    topic: 'Hukum Faraday — Elektrolisis Seri',
+    questionText:
+      'Dua sel elektrolisis, sel P (berisi larutan AgNO₃) dan sel Q (berisi larutan CuSO₄), dihubungkan secara seri sehingga dialiri arus yang sama. Jika dihasilkan 10,8 gram perak (Ar Ag = 108 g/mol, n = 1) di sel P, massa tembaga (Ar Cu = 63,5 g/mol, n = 2) yang dihasilkan di sel Q adalah ….',
+    options: [
+      { key: 'A', text: '31,75 gram', isCorrect: false },
+      { key: 'B', text: '6,35 gram', isCorrect: false },
+      { key: 'C', text: '3,175 gram', isCorrect: true },
+      { key: 'D', text: '12,70 gram', isCorrect: false },
+      { key: 'E', text: '63,50 gram', isCorrect: false },
+    ],
+    explanation:
+      'Sel seri → arus dan muatan listrik sama. n(Ag) = 10,8 / 108 = 0,1 mol. Mol elektron (Q) = 1 × 0,1 = 0,1 mol e⁻ (karena n Ag = 1). Di sel Q: n(Cu) = 0,1 / 2 = 0,05 mol (karena n Cu = 2). Massa Cu = 0,05 × 63,5 = 3,175 gram.',
+  },
+  {
+    id: 'hots5',
+    type: 'multiple_choice',
+    title: 'Soal HOTS 5',
+    topic: 'Aplikasi Elektrolisis — Elektroplating',
+    questionText:
+      'Sebuah sendok makan besi akan dilapisi nikel melalui proses elektroplating. Susunan yang benar untuk proses ini adalah ….',
+    options: [
+      { key: 'A', text: 'Sendok besi sebagai anode; logam Ni sebagai katode; larutan NiSO₄ sebagai elektrolit', isCorrect: false },
+      { key: 'B', text: 'Logam Ni sebagai anode; sendok besi sebagai katode; larutan NiSO₄ sebagai elektrolit', isCorrect: true },
+      { key: 'C', text: 'Sendok besi sebagai anode; logam Ni sebagai katode; larutan FeSO₄ sebagai elektrolit', isCorrect: false },
+      { key: 'D', text: 'Logam Ni sebagai anode; sendok besi sebagai katode; larutan FeSO₄ sebagai elektrolit', isCorrect: false },
+      { key: 'E', text: 'Keduanya sebagai anode; larutan NiSO₄ sebagai elektrolit', isCorrect: false },
+    ],
+    explanation:
+      'Elektroplating: objek yang dilapisi (sendok besi) ditempatkan sebagai KATODE sehingga ion Ni²⁺ tereduksi dan mengendap di permukaan sendok. Logam pelapis (Ni) ditempatkan sebagai ANODE sehingga teroksidasi dan memasok ion Ni²⁺ ke larutan. Larutan elektrolit mengandung garam logam pelapis (NiSO₄).',
+  },
+  {
+    id: 'hots6',
+    type: 'multiple_choice',
+    title: 'Soal HOTS 6',
+    topic: 'Elektrolisis Lelehan NaCl — Produk & Reaksi',
+    questionText:
+      'Lelehan NaCl (NaCl murni dicairkan pada suhu tinggi, bukan larutan) dielektrolisis. Produk yang terbentuk di katode dan anode secara berurutan adalah ….',
+    options: [
+      { key: 'A', text: 'Katode: H₂; Anode: Cl₂', isCorrect: false },
+      { key: 'B', text: 'Katode: Na; Anode: O₂', isCorrect: false },
+      { key: 'C', text: 'Katode: Na; Anode: Cl₂', isCorrect: true },
+      { key: 'D', text: 'Katode: Cl₂; Anode: Na', isCorrect: false },
+      { key: 'E', text: 'Katode: H₂; Anode: O₂', isCorrect: false },
+    ],
+    explanation:
+      'Lelehan NaCl tidak mengandung air — tidak ada kompetisi dengan H₂O. Katode: Na⁺ + e⁻ → Na(l) [logam natrium cair]. Anode: 2Cl⁻ → Cl₂(g) + 2e⁻ [gas klorin]. Ini berbeda dari elektrolisis larutan NaCl, di mana air bersaing di katode menghasilkan H₂, bukan Na.',
+  },
+  {
+    id: 'hots7',
+    type: 'multiple_choice',
+    title: 'Soal HOTS 7',
+    topic: 'Analisis Reaksi Elektroda — Larutan H₂SO₄',
+    questionText:
+      'Larutan H₂SO₄ encer dielektrolisis menggunakan elektroda platina (Pt). Reaksi yang terjadi pada masing-masing elektroda dan perubahan pH larutan yang diperkirakan adalah ….',
+    options: [
+      { key: 'A', text: 'Katode: 2H⁺ + 2e⁻ → H₂; Anode: 2H₂O → O₂ + 4H⁺ + 4e⁻; pH larutan menurun', isCorrect: true },
+      { key: 'B', text: 'Katode: 2H₂O + 2e⁻ → H₂ + 2OH⁻; Anode: SO₄²⁻ → SO₃ + O²⁻; pH meningkat', isCorrect: false },
+      { key: 'C', text: 'Katode: 2H⁺ + 2e⁻ → H₂; Anode: SO₄²⁻ → SO₃ + O²⁻; pH tetap', isCorrect: false },
+      { key: 'D', text: 'Katode: 2H₂O + 2e⁻ → H₂ + 2OH⁻; Anode: 2H₂O → O₂ + 4H⁺ + 4e⁻; pH tetap', isCorrect: false },
+      { key: 'E', text: 'Katode: 2H⁺ + 2e⁻ → H₂; Anode: 2H₂O → O₂ + 4H⁺ + 4e⁻; pH meningkat', isCorrect: false },
+    ],
+    explanation:
+      'Larutan H₂SO₄: H⁺ tersedia banyak → di katode H⁺ tereduksi (2H⁺ + 2e⁻ → H₂). Anode: Pt inert, SO₄²⁻ adalah sisa asam oksi stabil → air yang teroksidasi (2H₂O → O₂ + 4H⁺ + 4e⁻), menghasilkan H⁺ tambahan. Net: H⁺ dikonsumsi di katode tapi diproduksi di anode → konsentrasi H⁺ neto meningkat (pH larutan menurun / semakin asam).',
+  },
+  {
+    id: 'hots8',
+    type: 'multiple_choice',
+    title: 'Soal HOTS 8',
+    topic: 'Hukum Faraday — Menghitung Waktu',
+    questionText:
+      'Elektrolisis larutan NiSO₄ menggunakan arus 2 A menghasilkan endapan nikel (Ar Ni = 58,7 g/mol, n = 2) sebanyak 2,935 gram. Waktu yang diperlukan untuk proses ini (Tetapan Faraday = 96.500 C/mol) adalah ….',
+    options: [
+      { key: 'A', text: '4.825 sekon', isCorrect: true },
+      { key: 'B', text: '9.650 sekon', isCorrect: false },
+      { key: 'C', text: '2.412,5 sekon', isCorrect: false },
+      { key: 'D', text: '19.300 sekon', isCorrect: false },
+      { key: 'E', text: '48.250 sekon', isCorrect: false },
+    ],
+    explanation:
+      'n(Ni) = 2,935 / 58,7 = 0,05 mol. Mol elektron = 2 × 0,05 = 0,1 mol (karena Ni²⁺ + 2e⁻ → Ni). Q = 0,1 × 96.500 = 9.650 C. Waktu t = Q / I = 9.650 / 2 = 4.825 sekon.',
+  },
+
   {
     id: 'q1',
     type: 'multiple_choice',

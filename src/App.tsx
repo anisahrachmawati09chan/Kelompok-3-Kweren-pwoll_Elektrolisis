@@ -7,6 +7,7 @@ import { HomeElectrolysisSimulation } from './components/dashboard/HomeElectroly
 import { QuickAppsGrid } from './components/dashboard/QuickAppsGrid';
 import { ChemistryStatsWidget } from './components/dashboard/ChemistryStatsWidget';
 import { LabSheetModal } from './features/home/LabSheetModal';
+import { ModulAjarModal } from './features/home/ModulAjarModal';
 import { HelpModal } from './components/help/HelpModal';
 import { AskTeacherView } from './features/teacher/AskTeacherView';
 import { VirtualLabModal } from './features/virtualLab/VirtualLabModal';
@@ -61,6 +62,9 @@ function App() {
   // State modal lembar kerja laboratorium Modul 1
   const [isLabSheetOpen, setIsLabSheetOpen] = useState<boolean>(false);
   const [selectedSubtopicId, setSelectedSubtopicId] = useState<string>('1.1');
+
+  // State modal Modul Ajar 5E (tombol "Buka Lembar Modul" di Target Modul 1)
+  const [isModulAjarOpen, setIsModulAjarOpen] = useState<boolean>(false);
 
   // State modal Lab Virtual Interaktif (Media Bantu Siswa Memahami Materi)
   const [isVirtualLabOpen, setIsVirtualLabOpen] = useState<boolean>(false);
@@ -365,10 +369,9 @@ function App() {
             {/* Banner Sambutan Personalisasi */}
             <WelcomeBanner
               studentName={userProfile.name}
-              onStartLearning={() => handleOpenStudySheet('1.1')}
+              onStartLearning={() => setIsModulAjarOpen(true)}
               onOpenVirtualLab={() => setIsVirtualLabOpen(true)}
             />
-
             {/* 4 Kartu Bagian Belajar Utama */}
             <LearningCardsRow
               onSelectSubtopic={(subId) => handleOpenStudySheet(subId)}
@@ -403,6 +406,11 @@ function App() {
           questions={questions}
           onScoreUpdate={handleStudentScoreUpdate}
         />
+      )}
+
+      {/* 3b. Modul Ajar 5E — dibuka dari tombol "Buka Lembar Modul" di Target Modul 1 */}
+      {isModulAjarOpen && (
+        <ModulAjarModal onClose={() => setIsModulAjarOpen(false)} />
       )}
 
       {/* 4. Lab Virtual Sel Elektrolisis (Media Bantu Praktikum & Pemahaman Reaksi Redoks) */}
