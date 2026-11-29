@@ -907,46 +907,55 @@
 /* --------------------------------------------------------------------------
    Lab Study Sheet Modal
    -------------------------------------------------------------------------- */
+/* --------------------------------------------------------------------------
+   Full-Screen Interactive Module Sheet (Layar Penuh Semua Modul Belajar)
+   -------------------------------------------------------------------------- */
 .lab-modal-backdrop {
   position: fixed;
   inset: 0;
-  background-color: rgba(15, 23, 42, 0.65);
-  backdrop-filter: blur(4px);
+  background-color: var(--bg-surface);
+  z-index: 9999;
+  padding: 0;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-  padding: 1rem;
+  flex-direction: column;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  animation: fadeIn 0.2s ease-out;
 }
 
 .lab-modal-window {
   background-color: var(--bg-surface);
-  border-radius: var(--radius-xl);
-  max-width: 860px;
-  width: 100%;
-  max-height: 92vh;
+  border-radius: 0;
+  max-width: 100vw;
+  width: 100vw;
+  max-height: 100vh;
+  height: 100vh;
   display: flex;
   flex-direction: column;
-  box-shadow: var(--shadow-xl);
-  border: 1px solid var(--border-light);
-  animation: fadeIn 0.25s ease-out;
+  box-shadow: none;
+  border: none;
   overflow: hidden;
 }
 
 .lab-modal-header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  padding: 1.25rem 1.5rem;
+  padding: 0.85rem 2rem;
   background-color: var(--bg-surface);
   border-bottom: 1px solid var(--border-light);
+  gap: 1.25rem;
+  flex-wrap: wrap;
+  z-index: 10;
 }
 
 .modal-badge-row {
   display: flex;
-  gap: 0.5rem;
-  margin-bottom: 0.35rem;
+  gap: 0.45rem;
+  margin-bottom: 0.25rem;
   flex-wrap: wrap;
+  align-items: center;
 }
 
 .modal-main-title {
@@ -954,59 +963,109 @@
   font-weight: 800;
   color: var(--text-main);
   line-height: 1.2;
+  margin: 0;
 }
 
 .modal-subtitle {
   font-size: 0.8125rem;
   color: var(--text-muted);
   margin-top: 0.15rem;
+  margin-bottom: 0;
 }
 
-.btn-modal-close {
-  background: transparent;
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-md);
-  width: 36px;
-  height: 36px;
+.modal-header-actions {
   display: flex;
   align-items: center;
-  justify-content: center;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+}
+
+.modal-chapter-selector-pills {
+  display: flex;
+  align-items: center;
+  background-color: #f1f5f9;
+  padding: 0.25rem;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-light);
+  gap: 0.2rem;
+}
+
+.chapter-pill-btn {
+  border: none;
+  background: transparent;
+  padding: 0.35rem 0.85rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  border-radius: var(--radius-full);
+  color: #64748b;
   cursor: pointer;
-  color: var(--text-secondary);
   transition: all var(--transition-fast);
-  flex-shrink: 0;
+  white-space: nowrap;
+  font-family: inherit;
 }
 
-.btn-modal-close:hover {
-  background-color: var(--bg-subtle);
+.chapter-pill-btn:hover {
   color: var(--text-main);
+  background-color: rgba(2, 132, 199, 0.08);
 }
 
-/* Modal Tab Bar */
+.chapter-pill-btn.active {
+  background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(2, 132, 199, 0.35);
+}
+
+.btn-modal-close-fullscreen {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  background: #f8fafc;
+  border: 1.5px solid #cbd5e1;
+  border-radius: var(--radius-full);
+  padding: 0.45rem 1.15rem;
+  cursor: pointer;
+  color: #334155;
+  font-weight: 700;
+  font-size: 0.8125rem;
+  font-family: inherit;
+  transition: all var(--transition-fast);
+}
+
+.btn-modal-close-fullscreen:hover {
+  background-color: #fee2e2;
+  border-color: #fca5a5;
+  color: #dc2626;
+  transform: translateY(-1px);
+}
+
+/* Modal Tab Bar Layar Penuh */
 .modal-tab-bar {
   display: flex;
   overflow-x: auto;
   border-bottom: 1px solid var(--border-light);
-  background-color: var(--bg-subtle);
-  padding: 0 1rem;
-  gap: 0.25rem;
+  background-color: #f8fafc;
+  padding: 0 2rem;
+  gap: 0.5rem;
+  scrollbar-width: thin;
 }
 
 .modal-tab-btn {
   background: transparent;
   border: none;
-  padding: 0.75rem 1rem;
-  font-size: 0.85rem;
-  font-weight: 600;
+  padding: 0.85rem 1.25rem;
+  font-size: 0.875rem;
+  font-weight: 700;
   color: var(--text-muted);
   cursor: pointer;
-  border-bottom: 2px solid transparent;
+  border-bottom: 3px solid transparent;
   white-space: nowrap;
   transition: all var(--transition-fast);
+  font-family: inherit;
 }
 
 .modal-tab-btn:hover {
   color: var(--text-main);
+  background-color: rgba(2, 132, 199, 0.05);
 }
 
 .modal-tab-btn.active {
@@ -1015,16 +1074,34 @@
   background-color: var(--bg-surface);
 }
 
-/* Modal Scrollable Content */
+/* Modal Scrollable Content Layar Penuh */
 .lab-modal-scrollable-content {
-  padding: 1.5rem;
+  padding: 2.25rem 2.5rem 5rem 2.5rem;
   overflow-y: auto;
   flex-grow: 1;
+  background-color: #f8fafc;
+  width: 100%;
 }
 
-@media (min-width: 768px) {
+.lab-sheet-view {
+  max-width: 1140px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+@media (max-width: 768px) {
+  .lab-modal-header {
+    padding: 0.75rem 1rem;
+  }
+  .modal-tab-bar {
+    padding: 0 1rem;
+  }
   .lab-modal-scrollable-content {
-    padding: 2rem;
+    padding: 1.5rem 1rem 4rem 1rem;
+  }
+  .modal-chapter-selector-pills {
+    width: 100%;
+    overflow-x: auto;
   }
 }
 
