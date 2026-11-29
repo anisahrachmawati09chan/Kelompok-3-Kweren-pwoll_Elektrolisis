@@ -34,29 +34,32 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: rgba(255, 255, 255, 0.15);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  color: #fde68a;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #fde68a !important;
   border-radius: 999px;
-  padding: 4px 12px;
-  font-size: 0.76rem;
+  padding: 5px 14px;
+  font-size: 0.78rem;
   font-weight: 700;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 
 .ref-hero-title {
-  font-size: 1.6rem;
+  font-size: 1.7rem;
   font-weight: 800;
-  margin: 0 0 8px;
+  color: #ffffff !important;
+  margin: 0 0 10px;
   letter-spacing: -0.02em;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
 }
 
 .ref-hero-desc {
-  font-size: 0.92rem;
-  line-height: 1.6;
-  opacity: 0.88;
+  font-size: 0.95rem;
+  line-height: 1.65;
+  color: #e0e7ff !important;
   margin: 0;
-  max-width: 680px;
+  max-width: 720px;
+  opacity: 0.95;
 }
 
 .ref-hero-actions {

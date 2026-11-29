@@ -102,10 +102,7 @@ const GLOSSARY_ITEMS: GlossaryItem[] = [
   },
 ];
 
-export const ReferenceCenterView: React.FC<ReferenceCenterViewProps> = ({
-  onOpenStudySheet,
-  onOpenVirtualLab,
-}) => {
+export const ReferenceCenterView: React.FC<ReferenceCenterViewProps> = () => {
   const [activeSubTab, setActiveSubTab] = useState<'glosarium' | 'rangkuman' | 'rumus' | 'pustaka'>('glosarium');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('Semua');
@@ -156,30 +153,6 @@ export const ReferenceCenterView: React.FC<ReferenceCenterViewProps> = ({
           <p className="ref-hero-desc">
             Kompilasi glosarium istilah sel elektrolisis, ringkasan aturan reaksi elektroda, kumpulan formula Hukum Faraday, serta daftar pustaka Kurikulum Merdeka.
           </p>
-        </div>
-
-        {/* Quick actions CTA */}
-        <div className="ref-hero-actions">
-          {onOpenStudySheet && (
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => onOpenStudySheet('1.1')}
-            >
-              <BookOpen size={16} />
-              <span>Buka Modul 1</span>
-            </button>
-          )}
-          {onOpenVirtualLab && (
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={onOpenVirtualLab}
-            >
-              <Zap size={16} />
-              <span>Buka Lab Virtual</span>
-            </button>
-          )}
         </div>
       </div>
 
