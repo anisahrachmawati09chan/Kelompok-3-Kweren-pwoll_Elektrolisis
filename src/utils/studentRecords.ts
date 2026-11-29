@@ -209,6 +209,33 @@ export const studentRecordStore = {
 
     return list;
   },
+
+  getStudentRecord(nameOrUid: string): StudentRecord | undefined {
+    const list = this.getAll();
+    return list.find(
+      (s) => s.id === nameOrUid || s.uid === nameOrUid || s.name.toLowerCase() === nameOrUid.toLowerCase()
+    );
+  },
+
+  updateProfileInfo(
+    oldName: string,
+    newProfile: { name: string; className?: string }
+  ): StudentRecord[] {
+    const list = this.getAll();
+    const student = list.find((s) => s.name.toLowerCase() === oldName.toLowerCase());
+    if (student) {
+      student.name = newProfile.name;
+      if (newProfile.className) student.className = newProfile.className;
+      try {
+        if (typeof window !== 'undefined' && window.localStorage) {
+          localStorage.setItem(STORAGE_KEY_STUDENTS, JSON.stringify(list));
+        }
+      } catch (err) {
+        console.warn('Gagal update rekam siswa:', err);
+      }
+    }
+    return list;
+  },
 };
 
 /**

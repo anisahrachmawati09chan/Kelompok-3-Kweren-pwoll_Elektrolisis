@@ -5,9 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
-    "deploy": "tsc -b && vite build",
-    "pages:build": "tsc -b && vite build",
+    "build": "node --max-old-space-size=4096 node_modules/typescript/bin/tsc -b && vite build",
+    "deploy": "node --max-old-space-size=4096 node_modules/typescript/bin/tsc -b && vite build",
+    "pages:build": "node --max-old-space-size=4096 node_modules/typescript/bin/tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview"
   },

@@ -1,6 +1,20 @@
 import React, { useState } from 'react';
-import { Search, Bell, ChevronDown, User, LogOut, BookOpen, MessageSquare, HelpCircle } from 'lucide-react';
+import {
+  Search,
+  Bell,
+  ChevronDown,
+  User,
+  LogOut,
+  BookOpen,
+  MessageSquare,
+  HelpCircle,
+  Edit3,
+  Camera,
+  Trophy,
+} from 'lucide-react';
 import type { UserProfile } from '../../utils/studentRecords';
+import { studentRecordStore } from '../../utils/studentRecords';
+import { ProfileModal } from '../profile/ProfileModal';
 
 interface TopNavbarProps {
   searchQuery: string;
@@ -12,6 +26,7 @@ interface TopNavbarProps {
   onOpenTeacher?: () => void;
   isTeacherActive?: boolean;
   onOpenHelp?: () => void;
+  onUpdateProfile?: (updated: UserProfile) => void;
 }
 
 /**
@@ -28,8 +43,11 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
   onOpenTeacher,
   isTeacherActive = false,
   onOpenHelp,
+  onUpdateProfile,
 }) => {
   const [isDropdownOpen, setIsDropdownOpen] = useState<boolean>(false);
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState<boolean>(false);
+  const [profileModalTab, setProfileModalTab] = useState<'edit' | 'avatar' | 'score'>('edit');
 
   // Inisial avatar
   const getInitials = (fullName: string): string => {
@@ -43,8 +61,16 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
   const isTeacher = userProfile.role === 'teacher';
   const roleSubtitle = isTeacher ? userProfile.title : userProfile.className;
 
+  // Skor Siswa untuk ditampilkan di dropdown
+  const studentRecord = studentRecordStore.getStudentRecord(userProfile.name);
+  const currentScore = studentRecord ? studentRecord.score : 0;
+  const maxScore = studentRecord ? studentRecord.maxScore : 4;
+  const scorePercent = Math.round((currentScore / (maxScore || 1)) * 100);
+  const isCompleted = studentRecord ? studentRecord.status === 'Selesai Latihan' : currentScore >= maxScore;
+
   return (
-    <header className="dashboard-topbar">
+    <>
+      <header className="dashboard-topbar">
       {/* Search Bar Pill */}
       <div className="search-box-pill">
         <Search size={18} className="search-icon" />
@@ -164,11 +190,86 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                     <span>{initials}</span>
                   )}
                 </div>
-                <div>
-                  <strong>{userProfile.name}</strong>
+                <div style={{ overflow: 'hidden' }}>
+                  <strong style={{ textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
+                    {userProfile.name}
+                  </strong>
                   <span>{roleSubtitle}</span>
                 </div>
               </div>
+
+              {/* Ringkasan Skor Pengerjaan Soal (Bisa Diklik) */}
+              {!isTeacher && (
+                <div
+                  className="dropdown-score-card"
+                  onClick={() => {
+                    setIsDropdownOpen(false);
+                    setProfileModalTab('score');
+                    setIsProfileModalOpen(true);
+                  }}
+                  role="button"
+                  tabIndex={0}
+                  title="Klik untuk melihat rincian skor pengerjaan soal"
+                >
+                  <div className="dropdown-score-left">
+                    <Trophy size={18} color="#d97706" />
+                    <div>
+                      <span className="dropdown-score-title">
+                        Skor: {currentScore} / {maxScore} Soal
+                      </span>
+                      <span className="dropdown-score-sub">{scorePercent}% Ketuntasan</span>
+                    </div>
+                  </div>
+                  <span className="dropdown-score-badge">
+                    {isCompleted ? '✓ Tuntas' : 'Belajar'}
+                  </span>
+                </div>
+              )}
+
+              <hr className="dropdown-divider" />
+
+              {/* Tombol Edit Profil */}
+              <button
+                type="button"
+                className="dropdown-menu-item"
+                onClick={() => {
+                  setIsDropdownOpen(false);
+                  setProfileModalTab('edit');
+                  setIsProfileModalOpen(true);
+                }}
+              >
+                <Edit3 size={16} />
+                <span>Edit Profil</span>
+              </button>
+
+              {/* Tombol Ganti Foto Profil */}
+              <button
+                type="button"
+                className="dropdown-menu-item"
+                onClick={() => {
+                  setIsDropdownOpen(false);
+                  setProfileModalTab('avatar');
+                  setIsProfileModalOpen(true);
+                }}
+              >
+                <Camera size={16} />
+                <span>Ganti Foto Profil</span>
+              </button>
+
+              {/* Tombol Skor Pengerjaan Soal */}
+              <button
+                type="button"
+                className="dropdown-menu-item"
+                onClick={() => {
+                  setIsDropdownOpen(false);
+                  setProfileModalTab('score');
+                  setIsProfileModalOpen(true);
+                }}
+              >
+                <Trophy size={16} />
+                <span>Skor Pengerjaan Soal</span>
+              </button>
+
               <hr className="dropdown-divider" />
 
               {isTeacher && onOpenTeacherDashboard && (
@@ -243,5 +344,21 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
         </div>
       </div>
     </header>
+
+    {/* Modal Lengkap: Edit Profil, Ganti Foto (Ambil Foto/Kamera/Avatar), & Skor Pengerjaan Soal */}
+    {isProfileModalOpen && (
+      <ProfileModal
+        key={`${userProfile.name}-${userProfile.avatar || ''}-${profileModalTab}`}
+        isOpen={isProfileModalOpen}
+        onClose={() => setIsProfileModalOpen(false)}
+        userProfile={userProfile}
+        onUpdateProfile={(updated) => {
+          onUpdateProfile?.(updated);
+        }}
+        initialTab={profileModalTab}
+        onOpenQuizSheet={onOpenStudySheet}
+      />
+    )}
+  </>
   );
 };

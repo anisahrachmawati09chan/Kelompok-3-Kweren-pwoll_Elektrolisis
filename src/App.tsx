@@ -159,6 +159,30 @@ function App() {
   };
 
   /**
+   * Handler saat profil siswa / guru diperbarui (nama, kelas, foto profil)
+   */
+  const handleUpdateProfile = (updated: UserProfile) => {
+    const oldName = userProfile?.name || updated.name;
+    setUserProfile(updated);
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(updated));
+      }
+    } catch (err) {
+      console.warn('Gagal menyimpan profil terupdate:', err);
+    }
+
+    if (updated.role === 'student') {
+      const newRecords = studentRecordStore.updateProfileInfo(oldName, {
+        name: updated.name,
+        className: updated.className,
+      });
+      setStudents(newRecords);
+    }
+    triggerToast(`Profil ${updated.name} berhasil diperbarui!`);
+  };
+
+  /**
    * Handler saat siswa memperoleh skor baru di LabSheetModal
    */
   const handleStudentScoreUpdate = (score: number, maxScore: number) => {
@@ -323,6 +347,7 @@ function App() {
           onOpenTeacher={() => setActiveTab('discuss')}
           isTeacherActive={activeTab === 'discuss'}
           onOpenHelp={() => setIsContactModalOpen(true)}
+          onUpdateProfile={handleUpdateProfile}
         />
 
         {/* TAMPILAN BERDASARKAN TAB AKTIF: HALAMAN PESAN / TANYA GURU VS BERANDA */}
