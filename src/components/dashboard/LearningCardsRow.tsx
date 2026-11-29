@@ -1,5 +1,5 @@
 import React from 'react';
-import { Zap, Scale, FlaskConical, CheckSquare } from 'lucide-react';
+import { Zap, Scale, FlaskConical, CheckSquare, BookOpen } from 'lucide-react';
 
 interface LearningCardsRowProps {
   onSelectSubtopic: (subtopicId: string) => void;
@@ -113,10 +113,30 @@ export const LearningCardsRow: React.FC<LearningCardsRowProps> = ({
                     style={{ width: `${card.progressPercent}%` }}
                   />
                 </div>
-                <div className="card-footer-metric">
-                  {card.metricLabel}
-                </div>
               </div>
+
+              {/* Tombol Aksi Langsung Sesuai Referensi Gambar 1 */}
+              <button
+                type="button"
+                className="card-action-btn"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onSelectSubtopic(card.id);
+                }}
+                title={card.id === '1.4' ? 'Mulai Kuis Cek Pemahaman' : `Buka Pelajari Materi ${card.title}`}
+              >
+                {card.id === '1.4' ? (
+                  <>
+                    <CheckSquare size={14} />
+                    <span>Mulai Kuis &rarr;</span>
+                  </>
+                ) : (
+                  <>
+                    <BookOpen size={14} />
+                    <span>Pelajari Materi &rarr;</span>
+                  </>
+                )}
+              </button>
             </div>
           );
         })}
