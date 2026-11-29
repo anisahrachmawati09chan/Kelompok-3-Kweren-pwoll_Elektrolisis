@@ -76,3 +76,43 @@ p {
   border: 1px solid var(--border-light);
   font-size: 0.95rem;
 }
+
+/* ==========================================================================
+   Stacked Mathematical Fractions (Pembagian Pecahan Bertumpuk Atas-Bawah)
+   ========================================================================== */
+.math-fraction {
+  display: inline-flex;
+  flex-direction: column;
+  vertical-align: middle;
+  text-align: center;
+  padding: 0 0.25rem;
+  font-family: inherit;
+  font-weight: 700;
+  margin: 0 0.2rem;
+  font-size: 0.95em;
+}
+
+.math-numerator {
+  display: block;
+  border-bottom: 1.75px solid currentColor;
+  padding-bottom: 2px;
+  line-height: 1.15;
+}
+
+.math-denominator {
+  display: block;
+  padding-top: 2px;
+  line-height: 1.15;
+}
+
+.math-equation-row {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--text-main);
+  vertical-align: middle;
+  line-height: 2.3;
+}

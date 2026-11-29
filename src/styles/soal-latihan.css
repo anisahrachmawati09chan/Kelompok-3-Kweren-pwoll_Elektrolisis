@@ -182,6 +182,27 @@
   line-height: 1.6;
 }
 
+.we-step-node,
+.we-calc-block {
+  font-family: inherit;
+  font-size: 0.9rem;
+  color: var(--dash-text-sub);
+  background: #f1f5f9;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  padding: 0.65rem 0.85rem;
+  margin: 0;
+  line-height: 1.8;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.we-subtext {
+  font-size: 0.825rem;
+  color: var(--dash-text-muted);
+}
+
 .we-answer {
   display: flex;
   align-items: center;

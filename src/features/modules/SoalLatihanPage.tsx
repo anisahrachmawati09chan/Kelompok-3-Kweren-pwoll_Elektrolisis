@@ -9,6 +9,7 @@ import {
   ChevronDown,
   ChevronRight,
 } from 'lucide-react';
+import { MathFraction } from '../../components/chemistry/MathFraction';
 
 /**
  * SoalLatihanPage: Bank soal latihan Elektrolisis Kimia Kelas XII
@@ -27,14 +28,14 @@ interface QuizQuestion {
   category: string;
   question: string;
   options: QuizOption[];
-  explanation: string;
+  explanation: React.ReactNode;
 }
 
 interface WorkedExample {
   id: number;
   title: string;
   question: string;
-  steps: { label: string; content: string }[];
+  steps: { label: string; content: React.ReactNode }[];
   answer: string;
 }
 
@@ -126,8 +127,20 @@ const QUIZ_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: '0,16 gram', correct: false },
       { key: 'E', text: '1,92 gram', correct: false },
     ],
-    explanation:
-      'Q = I × t = 2 × 965 = 1930 C. Reaksi: Cu²⁺ + 2e⁻ → Cu (z = 2). m = (Ar × Q) / (z × F) = (64 × 1930) / (2 × 96500) = 123520 / 193000 = 0,64 gram.',
+    explanation: (
+      <div>
+        <div>Q = I × t = 2 × 965 = 1.930 C. Reaksi: Cu²⁺ + 2e⁻ → Cu (z = 2).</div>
+        <div className="math-equation-row" style={{ marginTop: '0.4rem', fontSize: '0.95rem' }}>
+          <span>m =</span>
+          <MathFraction num="Ar × Q" den="z × F" />
+          <span>=</span>
+          <MathFraction num="64 × 1.930" den="2 × 96.500" />
+          <span>=</span>
+          <MathFraction num="123.520" den="193.000" />
+          <span>= 0,64 gram</span>
+        </div>
+      </div>
+    ),
   },
   {
     id: 7,
@@ -141,8 +154,31 @@ const QUIZ_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: '2,16 gram', correct: false },
       { key: 'E', text: '0,96 gram', correct: false },
     ],
-    explanation:
-      'Hukum Faraday II: w₁/e₁ = w₂/e₂. e(Ag) = 108/1 = 108; e(Cu) = 64/2 = 32. 2,16/108 = w₂/32 → w₂ = (2,16 × 32)/108 = 69,12/108 = 0,64 gram.',
+    explanation: (
+      <div>
+        <div className="math-equation-row" style={{ fontSize: '0.95rem' }}>
+          <span>Hukum Faraday II:</span>
+          <MathFraction num="w₁" den="e₁" />
+          <span>=</span>
+          <MathFraction num="w₂" den="e₂" />
+          <span>; e(Ag) =</span>
+          <MathFraction num="108" den="1" />
+          <span>= 108; e(Cu) =</span>
+          <MathFraction num="64" den="2" />
+          <span>= 32</span>
+        </div>
+        <div className="math-equation-row" style={{ marginTop: '0.4rem', fontSize: '0.95rem' }}>
+          <MathFraction num="2,16" den="108" />
+          <span>=</span>
+          <MathFraction num="w₂" den="32" />
+          <span>→ w₂ =</span>
+          <MathFraction num="2,16 × 32" den="108" />
+          <span>=</span>
+          <MathFraction num="69,12" den="108" />
+          <span>= 0,64 gram</span>
+        </div>
+      </div>
+    ),
   },
   {
     id: 8,
@@ -186,8 +222,24 @@ const QUIZ_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: '0,52 liter', correct: false },
       { key: 'E', text: '3,12 liter', correct: false },
     ],
-    explanation:
-      'Q = 5 × 3600 = 18.000 C. n(e⁻) = 18000/96500 = 0,1865 mol. Reaksi katode: 4H⁺ + 4e⁻ → 2H₂ → mol H₂ = n(e⁻)/2 = 0,09326 mol. V(H₂) di STP = 0,09326 × 22,4 = 2,09 ≈ 2,08 liter.',
+    explanation: (
+      <div>
+        <div>Q = 5 × 3.600 = 18.000 C.</div>
+        <div className="math-equation-row" style={{ marginTop: '0.35rem', fontSize: '0.95rem' }}>
+          <span>n(e⁻) =</span>
+          <MathFraction num="18.000" den="96.500" />
+          <span>= 0,1865 mol</span>
+        </div>
+        <div className="math-equation-row" style={{ marginTop: '0.35rem', fontSize: '0.95rem' }}>
+          <span>Reaksi katode: 4H⁺ + 4e⁻ → 2H₂ → mol H₂ =</span>
+          <MathFraction num="n(e⁻)" den="2" />
+          <span>= 0,09326 mol</span>
+        </div>
+        <div style={{ marginTop: '0.35rem' }}>
+          V(H₂) di STP = 0,09326 × 22,4 = 2,09 ≈ <strong>2,08 liter</strong>
+        </div>
+      </div>
+    ),
   },
 ];
 
@@ -224,18 +276,47 @@ const WORKED_EXAMPLES: WorkedExample[] = [
     steps: [
       {
         label: 'Langkah 1: Hitung Muatan (Q)',
-        content:
-          'Q = I × t\nQ = 2 A × (2 × 3.600 s)\nQ = 2 × 7.200 = 14.400 C',
+        content: (
+          <div className="we-calc-block">
+            <div>Q = I × t</div>
+            <div>Q = 2 A × (2 × 3.600 s)</div>
+            <div>Q = 2 × 7.200 = 14.400 C</div>
+          </div>
+        ),
       },
       {
         label: 'Langkah 2: Hitung Massa Ekuivalen (e)',
-        content:
-          'e = Ar / valensi = 64 / 2 = 32 g/mol\n(Reaksi: Cu²⁺ + 2e⁻ → Cu, valensi = 2)',
+        content: (
+          <div className="we-calc-block">
+            <div className="math-equation-row" style={{ fontSize: '0.95rem' }}>
+              <span>e =</span>
+              <MathFraction num="Ar" den="valensi" />
+              <span>=</span>
+              <MathFraction num="64" den="2" />
+              <span>= 32 g/mol</span>
+            </div>
+            <div className="we-subtext">(Reaksi: Cu²⁺ + 2e⁻ → Cu, valensi = 2)</div>
+          </div>
+        ),
       },
       {
         label: 'Langkah 3: Gunakan Rumus Faraday I',
-        content:
-          'w = (e × I × t) / 96.500\nw = (32 × 2 × 7.200) / 96.500\nw = 460.800 / 96.500',
+        content: (
+          <div className="we-calc-block">
+            <div className="math-equation-row" style={{ fontSize: '0.95rem' }}>
+              <span>w =</span>
+              <MathFraction num="e × I × t" den="96.500" />
+            </div>
+            <div className="math-equation-row" style={{ fontSize: '0.95rem' }}>
+              <span>w =</span>
+              <MathFraction num="32 × 2 × 7.200" den="96.500" />
+            </div>
+            <div className="math-equation-row" style={{ fontSize: '0.95rem' }}>
+              <span>w =</span>
+              <MathFraction num="460.800" den="96.500" />
+            </div>
+          </div>
+        ),
       },
     ],
     answer: 'w ≈ 4,78 gram Cu',
@@ -248,18 +329,56 @@ const WORKED_EXAMPLES: WorkedExample[] = [
     steps: [
       {
         label: 'Langkah 1: Massa Ekuivalen Masing-masing',
-        content:
-          'e(Ag) = Ar(Ag) / z(Ag) = 108 / 1 = 108 g/mol  [Ag⁺ + e⁻ → Ag]\ne(Cu) = Ar(Cu) / z(Cu) = 64 / 2 = 32 g/mol  [Cu²⁺ + 2e⁻ → Cu]',
+        content: (
+          <div className="we-calc-block">
+            <div className="math-equation-row" style={{ fontSize: '0.95rem' }}>
+              <span>e(Ag) =</span>
+              <MathFraction num="Ar(Ag)" den="z(Ag)" />
+              <span>=</span>
+              <MathFraction num="108" den="1" />
+              <span>= 108 g/mol  [Ag⁺ + e⁻ → Ag]</span>
+            </div>
+            <div className="math-equation-row" style={{ fontSize: '0.95rem' }}>
+              <span>e(Cu) =</span>
+              <MathFraction num="Ar(Cu)" den="z(Cu)" />
+              <span>=</span>
+              <MathFraction num="64" den="2" />
+              <span>= 32 g/mol  [Cu²⁺ + 2e⁻ → Cu]</span>
+            </div>
+          </div>
+        ),
       },
       {
         label: 'Langkah 2: Terapkan Hukum Faraday II',
-        content:
-          'w₁/e₁ = w₂/e₂\n2,16 / 108 = w₂ / 32',
+        content: (
+          <div className="we-calc-block">
+            <div className="math-equation-row" style={{ fontSize: '0.95rem' }}>
+              <MathFraction num="w₁" den="e₁" />
+              <span>=</span>
+              <MathFraction num="w₂" den="e₂" />
+            </div>
+            <div className="math-equation-row" style={{ fontSize: '0.95rem' }}>
+              <MathFraction num="2,16" den="108" />
+              <span>=</span>
+              <MathFraction num="w₂" den="32" />
+            </div>
+          </div>
+        ),
       },
       {
         label: 'Langkah 3: Selesaikan untuk w₂',
-        content:
-          'w₂ = (2,16 × 32) / 108\nw₂ = 69,12 / 108',
+        content: (
+          <div className="we-calc-block">
+            <div className="math-equation-row" style={{ fontSize: '0.95rem' }}>
+              <span>w₂ =</span>
+              <MathFraction num="2,16 × 32" den="108" />
+            </div>
+            <div className="math-equation-row" style={{ fontSize: '0.95rem' }}>
+              <span>w₂ =</span>
+              <MathFraction num="69,12" den="108" />
+            </div>
+          </div>
+        ),
       },
     ],
     answer: 'w₂ = 0,64 gram Cu',
@@ -272,13 +391,35 @@ const WORKED_EXAMPLES: WorkedExample[] = [
     steps: [
       {
         label: 'Langkah 1: Data dan Massa Ekuivalen',
-        content:
-          'w = 1,98 gram; I = 3 A\ne(Ni) = 58,7 / 2 = 29,35 g/mol  [Ni²⁺ + 2e⁻ → Ni]',
+        content: (
+          <div className="we-calc-block">
+            <div>w = 1,98 gram; I = 3 A</div>
+            <div className="math-equation-row" style={{ fontSize: '0.95rem' }}>
+              <span>e(Ni) =</span>
+              <MathFraction num="58,7" den="2" />
+              <span>= 29,35 g/mol  [Ni²⁺ + 2e⁻ → Ni]</span>
+            </div>
+          </div>
+        ),
       },
       {
         label: 'Langkah 2: Variasi Rumus Faraday I',
-        content:
-          't = (w × 96.500) / (e × I)\nt = (1,98 × 96.500) / (29,35 × 3)\nt = 191.070 / 88,05',
+        content: (
+          <div className="we-calc-block">
+            <div className="math-equation-row" style={{ fontSize: '0.95rem' }}>
+              <span>t =</span>
+              <MathFraction num="w × 96.500" den="e × I" />
+            </div>
+            <div className="math-equation-row" style={{ fontSize: '0.95rem' }}>
+              <span>t =</span>
+              <MathFraction num="1,98 × 96.500" den="29,35 × 3" />
+            </div>
+            <div className="math-equation-row" style={{ fontSize: '0.95rem' }}>
+              <span>t =</span>
+              <MathFraction num="191.070" den="88,05" />
+            </div>
+          </div>
+        ),
       },
     ],
     answer: 't = 2.170 detik ≈ 36,2 menit',
@@ -391,7 +532,11 @@ export const SoalLatihanPage: React.FC = () => {
                         <strong>{step.label}</strong>
                       </div>
                       <div className="we-step-content">
-                        <pre>{step.content}</pre>
+                        {typeof step.content === 'string' ? (
+                          <pre>{step.content}</pre>
+                        ) : (
+                          <div className="we-step-node">{step.content}</div>
+                        )}
                       </div>
                     </div>
                   ))}

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { FormulaRenderer } from '../../components/chemistry/FormulaRenderer';
 import { ReactionEquation } from '../../components/chemistry/ReactionEquation';
+import { MathFraction } from '../../components/chemistry/MathFraction';
 import { ElectrolysisSimulator } from '../simulation/ElectrolysisSimulator';
 import { CHAPTERS_DATA } from '../../data/courseData';
 import type { QuizQuestion } from '../../data/questionsData';
@@ -1129,7 +1130,10 @@ export const LabSheetModal: React.FC<LabSheetModalProps> = ({
 
                     <div className="duo-concept-card oxidation-card">
                       <div className="duo-badge badge-anode">RUMUS MASSA ENDAPAN (m)</div>
-                      <h4>m = (Ar × I × t) / (z × 96.500)</h4>
+                      <div className="math-equation-row" style={{ fontSize: '1.25rem', margin: '0.5rem 0 0.75rem 0' }}>
+                        <span>m =</span>
+                        <MathFraction num="Ar × I × t" den="z × 96.500" />
+                      </div>
                       <p>
                         <strong>Ar:</strong> Massa atom relatif logam (g/mol)<br />
                         <strong>z:</strong> Jumlah elektron terlibat (valensi ion)<br />
@@ -1164,12 +1168,25 @@ export const LabSheetModal: React.FC<LabSheetModalProps> = ({
                       <Calculator size={18} />
                       <strong>Persamaan Hukum Faraday II:</strong>
                     </div>
-                    <p style={{ margin: '0.4rem 0 0 0', fontSize: '1.05rem', fontWeight: 700 }}>
-                      m₁ / m₂ = e₁ / e₂ = (Ar₁ / z₁) / (Ar₂ / z₂)
-                    </p>
-                    <p style={{ margin: '0.4rem 0 0 0', fontSize: '0.85rem', color: '#475569' }}>
-                      Contoh: Jika arus yang sama dialirkan ke sel AgNO₃ (z=1) dan sel CuSO₄ (z=2), maka m(Ag) / m(Cu) = (108/1) / (63,5/2).
-                    </p>
+                    <div className="math-equation-row" style={{ margin: '0.75rem 0', fontSize: '1.2rem' }}>
+                      <MathFraction num="m₁" den="m₂" />
+                      <span>=</span>
+                      <MathFraction num="e₁" den="e₂" />
+                      <span>=</span>
+                      <MathFraction
+                        num={<MathFraction num="Ar₁" den="z₁" />}
+                        den={<MathFraction num="Ar₂" den="z₂" />}
+                      />
+                    </div>
+                    <div className="math-equation-row" style={{ fontSize: '0.95rem', color: '#475569', marginTop: '0.5rem' }}>
+                      <span>Contoh perbandingan massa:</span>
+                      <MathFraction num="m(Ag)" den="m(Cu)" />
+                      <span>=</span>
+                      <MathFraction
+                        num={<MathFraction num="108" den="1" />}
+                        den={<MathFraction num="63,5" den="2" />}
+                      />
+                    </div>
                   </div>
 
                   <div className="modal-step-nav-split">
@@ -1205,10 +1222,17 @@ export const LabSheetModal: React.FC<LabSheetModalProps> = ({
                           Arus listrik sebesar <strong>2 Ampere</strong> dialirkan ke dalam larutan CuSO₄ selama <strong>30 menit</strong>.
                           Hitung massa tembaga yang mengendap di katode! (Ar Cu = 63,5 g/mol; z = 2).
                         </p>
-                        <div style={{ background: '#f8fafc', padding: '0.75rem 1rem', borderRadius: '10px', marginTop: '0.5rem', border: '1px solid #e2e8f0', fontSize: '0.85rem' }}>
-                          <strong>Langkah 1:</strong> t = 30 × 60 s = 1.800 s.<br />
-                          <strong>Langkah 2:</strong> Q = I × t = 2 A × 1.800 s = 3.600 C.<br />
-                          <strong>Langkah 3:</strong> m = (63,5 × 3.600) / (2 × 96.500) = 228.600 / 193.000 = <strong>1,185 gram Cu</strong>.
+                        <div style={{ background: '#f8fafc', padding: '0.85rem 1.15rem', borderRadius: '12px', marginTop: '0.6rem', border: '1px solid #e2e8f0', fontSize: '0.9rem' }}>
+                          <div><strong>Langkah 1:</strong> t = 30 × 60 s = 1.800 s.</div>
+                          <div style={{ marginTop: '0.35rem' }}><strong>Langkah 2:</strong> Q = I × t = 2 A × 1.800 s = 3.600 C.</div>
+                          <div className="math-equation-row" style={{ fontSize: '0.95rem', marginTop: '0.5rem' }}>
+                            <strong>Langkah 3:</strong>
+                            <span style={{ marginLeft: '0.25rem' }}>m =</span>
+                            <MathFraction num="63,5 × 3.600" den="2 × 96.500" />
+                            <span>=</span>
+                            <MathFraction num="228.600" den="193.000" />
+                            <span>= <strong>1,185 gram Cu</strong></span>
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -1220,11 +1244,23 @@ export const LabSheetModal: React.FC<LabSheetModalProps> = ({
                         <p>
                           Arus 5 A dialirkan selama 1930 detik ke larutan Na₂SO₄. Hitung volume gas O₂ yang terbentuk di anode pada keadaan STP!
                         </p>
-                        <div style={{ background: '#f8fafc', padding: '0.75rem 1rem', borderRadius: '10px', marginTop: '0.5rem', border: '1px solid #e2e8f0', fontSize: '0.85rem' }}>
-                          <strong>Reaksi Anode:</strong> 2H₂O → O₂ + 4H⁺ + 4e⁻ (z = 4 mol e⁻ per 1 mol O₂).<br />
-                          <strong>Mol e⁻:</strong> (5 × 1930) / 96.500 = 9650 / 96500 = 0,1 mol e⁻.<br />
-                          <strong>Mol O₂:</strong> 0,1 / 4 = 0,025 mol.<br />
-                          <strong>Volume STP:</strong> 0,025 × 22,4 L = <strong>0,56 Liter gas O₂</strong>.
+                        <div style={{ background: '#f8fafc', padding: '0.85rem 1.15rem', borderRadius: '12px', marginTop: '0.6rem', border: '1px solid #e2e8f0', fontSize: '0.9rem' }}>
+                          <div><strong>Reaksi Anode:</strong> 2H₂O → O₂ + 4H⁺ + 4e⁻ (z = 4 mol e⁻ per 1 mol O₂).</div>
+                          <div className="math-equation-row" style={{ fontSize: '0.95rem', marginTop: '0.5rem' }}>
+                            <strong>Mol e⁻:</strong>
+                            <MathFraction num="5 × 1.930" den="96.500" />
+                            <span>=</span>
+                            <MathFraction num="9.650" den="96.500" />
+                            <span>= 0,1 mol e⁻</span>
+                          </div>
+                          <div className="math-equation-row" style={{ fontSize: '0.95rem', marginTop: '0.5rem' }}>
+                            <strong>Mol O₂:</strong>
+                            <MathFraction num="0,1" den="4" />
+                            <span>= 0,025 mol</span>
+                          </div>
+                          <div style={{ marginTop: '0.35rem' }}>
+                            <strong>Volume STP:</strong> 0,025 × 22,4 L = <strong>0,56 Liter gas O₂</strong>.
+                          </div>
                         </div>
                       </div>
                     </div>

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { CHAPTERS_DATA } from '../../data/courseData';
 import { ElectrolysisSimulator } from '../simulation/ElectrolysisSimulator';
+import { MathFraction } from '../../components/chemistry/MathFraction';
 import {
   BookOpen,
   Lock,
@@ -804,14 +805,20 @@ const ChapterFourContent: React.FC = () => (
         </div>
         <div className="formula-card secondary-formula">
           <div className="formula-label">Mol Elektron</div>
-          <div className="formula-eq">n(e⁻) = Q / F</div>
+          <div className="math-equation-row" style={{ color: '#ffffff', fontSize: '1.2rem', margin: '0.4rem 0' }}>
+            <span>n(e⁻) =</span>
+            <MathFraction num="Q" den="F" />
+          </div>
           <div className="formula-vars">
             F = Tetapan Faraday = <strong>96.485 C/mol</strong>
           </div>
         </div>
         <div className="formula-card main-formula">
           <div className="formula-label">Massa Endapan (m)</div>
-          <div className="formula-eq">m = (M × I × t) / (z × F)</div>
+          <div className="math-equation-row" style={{ color: '#ffffff', fontSize: '1.25rem', margin: '0.4rem 0' }}>
+            <span>m =</span>
+            <MathFraction num="M × I × t" den="z × F" />
+          </div>
           <div className="formula-vars">
             M = massa molar (g/mol) &nbsp;•&nbsp; z = jumlah elektron yang terlibat
           </div>
@@ -835,7 +842,14 @@ const ChapterFourContent: React.FC = () => (
       <div className="formula-showcase">
         <div className="formula-card primary-formula">
           <div className="formula-label">Perbandingan Massa</div>
-          <div className="formula-eq">m₁/m₂ = (M₁/z₁) / (M₂/z₂)</div>
+          <div className="math-equation-row" style={{ color: '#ffffff', fontSize: '1.2rem', margin: '0.4rem 0' }}>
+            <MathFraction num="m₁" den="m₂" />
+            <span>=</span>
+            <MathFraction
+              num={<MathFraction num="M₁" den="z₁" />}
+              den={<MathFraction num="M₂" den="z₂" />}
+            />
+          </div>
           <div className="formula-vars">z = valensi elektrokimia (jumlah elektron per ion)</div>
         </div>
       </div>
@@ -864,15 +878,30 @@ const ChapterFourContent: React.FC = () => (
             <span className="step-num">2</span>
             <div>
               <strong>Hitung mol elektron:</strong>
-              <div className="step-eq">n(e⁻) = Q / F = 3.600 / 96.500 = 0,0373 mol</div>
+              <div className="step-eq math-equation-row" style={{ fontSize: '0.95rem' }}>
+                <span>n(e⁻) =</span>
+                <MathFraction num="Q" den="F" />
+                <span>=</span>
+                <MathFraction num="3.600" den="96.500" />
+                <span>= 0,0373 mol</span>
+              </div>
             </div>
           </div>
           <div className="step">
             <span className="step-num">3</span>
             <div>
               <strong>Hitung massa Cu:</strong>
-              <div className="step-eq">m = (M × Q) / (z × F) = (63,5 × 3.600) / (2 × 96.500)</div>
-              <div className="step-eq step-answer">m = 228.600 / 193.000 = <strong>1,185 gram Cu</strong></div>
+              <div className="step-eq math-equation-row" style={{ fontSize: '0.95rem' }}>
+                <span>m =</span>
+                <MathFraction num="M × Q" den="z × F" />
+                <span>=</span>
+                <MathFraction num="63,5 × 3.600" den="2 × 96.500" />
+              </div>
+              <div className="step-eq step-answer math-equation-row" style={{ fontSize: '0.95rem', marginTop: '0.25rem' }}>
+                <span>m =</span>
+                <MathFraction num="228.600" den="193.000" />
+                <span>= <strong>1,185 gram Cu</strong></span>
+              </div>
             </div>
           </div>
         </div>
@@ -896,8 +925,15 @@ const ChapterFourContent: React.FC = () => (
             <span className="step-num">2</span>
             <div>
               <strong>Massa Ag:</strong>
-              <div className="step-eq">m = (108 × 18.000) / (1 × 96.500)</div>
-              <div className="step-eq step-answer">= 1.944.000 / 96.500 = <strong>20,15 gram Ag</strong></div>
+              <div className="step-eq math-equation-row" style={{ fontSize: '0.95rem' }}>
+                <span>m =</span>
+                <MathFraction num="108 × 18.000" den="1 × 96.500" />
+              </div>
+              <div className="step-eq step-answer math-equation-row" style={{ fontSize: '0.95rem', marginTop: '0.25rem' }}>
+                <span>=</span>
+                <MathFraction num="1.944.000" den="96.500" />
+                <span>= <strong>20,15 gram Ag</strong></span>
+              </div>
             </div>
           </div>
         </div>
