@@ -1,9 +1,11 @@
 import React from 'react';
 import { Zap, Scale, FlaskConical, CheckSquare, BookOpen } from 'lucide-react';
+import { DEFAULT_QUESTIONS } from '../../data/questionsData';
 
 interface LearningCardsRowProps {
   onSelectSubtopic: (subtopicId: string) => void;
   onSeeAll: () => void;
+  totalQuestions?: number;
 }
 
 /**
@@ -17,6 +19,7 @@ interface LearningCardsRowProps {
 export const LearningCardsRow: React.FC<LearningCardsRowProps> = ({
   onSelectSubtopic,
   onSeeAll,
+  totalQuestions = DEFAULT_QUESTIONS.length,
 }) => {
   const cards = [
     {
@@ -52,12 +55,12 @@ export const LearningCardsRow: React.FC<LearningCardsRowProps> = ({
     {
       id: '1.4',
       title: '1.4 Cek Pemahaman',
-      category: '4 Soal Evaluasi & Analisis Reaksi',
+      category: `${totalQuestions} Soal Evaluasi & Analisis Reaksi`,
       theme: 'theme-rose',
       fillClass: 'fill-rose',
       icon: CheckSquare,
       progressPercent: 100,
-      metricLabel: '4 Soal Siap',
+      metricLabel: `${totalQuestions} Soal Siap`,
     },
   ];
 

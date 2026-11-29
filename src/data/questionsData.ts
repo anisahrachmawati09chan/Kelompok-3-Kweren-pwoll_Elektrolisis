@@ -377,9 +377,149 @@ export const DEFAULT_QUESTIONS: QuizQuestion[] = [
     explanation:
       '1–C: Benda larut karena salah ditempatkan sebagai anoda (teroksidasi), seharusnya katoda. 2–A: Pemurnian Cu → Cu kotor (anoda) teroksidasi, Cu murni mengendap di katoda. 3–D: m ∝ Q (Hukum Faraday I). 4–B: Elektrolisis = reaksi tidak spontan → butuh energi listrik dari luar.',
   },
+
+  /* ═══════════════════════════════════════════════════════════
+     SOAL LATIHAN REAKSI ELEKTROLISIS (Soal 15–22 dari PDF)
+     ═══════════════════════════════════════════════════════════ */
+  {
+    id: 'q15',
+    type: 'multiple_choice',
+    title: 'Soal 15',
+    topic: 'Elektrolisis Leburan BaCl₂ (Elektrode Grafit)',
+    questionText:
+      'Pada elektrolisis leburan BaCl₂ dengan electrode grafit, di katode akan dihasilkan…',
+    options: [
+      { key: 'A', text: 'Gas klor', isCorrect: false },
+      { key: 'B', text: 'Gas hydrogen', isCorrect: false },
+      { key: 'C', text: 'Larutan Ba(OH)₂', isCorrect: false },
+      { key: 'D', text: 'Logam Ba', isCorrect: true },
+      { key: 'E', text: 'Gas oksigen', isCorrect: false },
+    ],
+    explanation:
+      'Leburan BaCl₂ tidak mengandung air (H₂O), sehingga hanya terdapat ion Ba²⁺ dan Cl⁻. Di katode terjadi reduksi langsung terhadap kation Ba²⁺: Ba²⁺(l) + 2e⁻ → Ba(s), sehingga dihasilkan logam Ba.',
+  },
+  {
+    id: 'q16',
+    type: 'multiple_choice',
+    title: 'Soal 16',
+    topic: 'Reaksi Anode Elektrolisis Larutan CrCl₃ (Elektrode Karbon)',
+    questionText:
+      'Reaksi yang terjadi pada anode jika larutan CrCl₃ dielektrolisis dengan menggunakan electrode karbon adalah…',
+    options: [
+      { key: 'A', text: 'Cr³⁺(aq) + 3e⁻ → Cr(s)', isCorrect: false },
+      { key: 'B', text: '2Cl⁻(aq) → Cl₂(g) + 2e⁻', isCorrect: true },
+      { key: 'C', text: 'Cr(s) → Cr³⁺(aq) + 3e⁻', isCorrect: false },
+      { key: 'D', text: '2H₂O(l) + 2e⁻ → H₂(g) + 2OH⁻(aq)', isCorrect: false },
+      { key: 'E', text: '2H₂O(l) → O₂(g) + 4H⁺(aq) + 4e⁻', isCorrect: false },
+    ],
+    explanation:
+      'Karbon (C) termasuk elektrode inert sehingga tidak ikut bereaksi di anode. Pada larutan CrCl₃, anionnya adalah ion halida Cl⁻ yang mengalami oksidasi di anode: 2Cl⁻(aq) → Cl₂(g) + 2e⁻.',
+  },
+  {
+    id: 'q17',
+    type: 'multiple_choice',
+    title: 'Soal 17',
+    topic: 'Reaksi Anode Elektrolisis Larutan FeSO₄ (Elektrode Platina)',
+    questionText:
+      'Reaksi yang terjadi pada anode jika larutan FeSO₄ dielektrolisis dengan menggunakan electrode dari logam platina adalah…',
+    options: [
+      { key: 'A', text: 'Fe²⁺(aq) + 2e⁻ → Fe(s)', isCorrect: false },
+      { key: 'B', text: '2SO₄²⁻(aq) → S₂O₈²⁻(aq) + 2e⁻', isCorrect: false },
+      { key: 'C', text: 'Fe(s) → Fe²⁺(aq) + 2e⁻', isCorrect: false },
+      { key: 'D', text: '2H₂O(l) + 2e⁻ → H₂(g) + 2OH⁻(aq)', isCorrect: false },
+      { key: 'E', text: '2H₂O(l) → O₂(g) + 4H⁺(aq) + 4e⁻', isCorrect: true },
+    ],
+    explanation:
+      'Platina (Pt) merupakan elektrode inert sehingga tidak teroksidasi. Anion SO₄²⁻ merupakan sisa asam oksi yang sukar teroksidasi dalam air, maka air (H₂O) yang teroksidasi di anode: 2H₂O(l) → O₂(g) + 4H⁺(aq) + 4e⁻.',
+  },
+  {
+    id: 'q18',
+    type: 'multiple_choice',
+    title: 'Soal 18',
+    topic: 'Reaksi Anode Elektrolisis Larutan Al₂(SO₄)₃ (Elektrode Aluminium)',
+    questionText:
+      'Reaksi yang terjadi pada anode jika larutan Al₂(SO₄)₃ dielektrolisis dengan menggunakan electrode dari logam aluminium adalah…',
+    options: [
+      { key: 'A', text: 'Al³⁺(aq) + 3e⁻ → Al(s)', isCorrect: false },
+      { key: 'B', text: '2SO₄²⁻(aq) → S₂O₈²⁻(aq) + 2e⁻', isCorrect: false },
+      { key: 'C', text: 'Al(s) → Al³⁺(aq) + 3e⁻', isCorrect: true },
+      { key: 'D', text: '2H₂O(l) → O₂(g) + 4H⁺(aq) + 4e⁻', isCorrect: false },
+      { key: 'E', text: '2H₂O(l) + 2e⁻ → H₂(g) + 2OH⁻(aq)', isCorrect: false },
+    ],
+    explanation:
+      'Logam aluminium (Al) adalah elektrode aktif (non-inert, selain Pt, Au, dan C). Oleh karena itu, di anode logam aluminium itu sendiri yang mengalami oksidasi: Al(s) → Al³⁺(aq) + 3e⁻.',
+  },
+  {
+    id: 'q19',
+    type: 'multiple_choice',
+    title: 'Soal 19',
+    topic: 'Reaksi Katode Elektrolisis Lelehan AlCl₃ (Elektrode Au)',
+    questionText:
+      'Pada elektrolisis lelehan AlCl₃ dengan electrode Au, reaksi yang terjadi di katode adalah…',
+    options: [
+      { key: 'A', text: 'Al³⁺(aq) + 3e⁻ → Al(s)', isCorrect: true },
+      { key: 'B', text: '2Cl⁻(aq) → Cl₂(aq) + 2e⁻', isCorrect: false },
+      { key: 'C', text: 'AlCl₃(aq) → Al³⁺(aq) + Cl⁻(aq)', isCorrect: false },
+      { key: 'D', text: '2H₂O(l) → O₂(g) + 4H⁺(aq) + 4e⁻', isCorrect: false },
+      { key: 'E', text: '2H₂O(l) + 2e⁻ → H₂(g) + 2OH⁻(aq)', isCorrect: false },
+    ],
+    explanation:
+      'Pada elektrolisis lelehan (leburan) AlCl₃ tidak terdapat molekul air (H₂O), sehingga kation Al³⁺ langsung mengalami reduksi di katode menjadi logam Al: Al³⁺ + 3e⁻ → Al(s).',
+  },
+  {
+    id: 'q20',
+    type: 'multiple_choice',
+    title: 'Soal 20',
+    topic: 'Produk Gas pada Anode dan Katode (Elektrode Karbon)',
+    questionText:
+      'Larutan berikut yang menghasilkan gas pada anode dan katode jika dielektrolisis menggunakan electrode karbon adalah…',
+    options: [
+      { key: 'A', text: 'Larutan Na₂SO₄', isCorrect: true },
+      { key: 'B', text: 'Lelehan KCl', isCorrect: false },
+      { key: 'C', text: 'Larutan AgNO₃', isCorrect: false },
+      { key: 'D', text: 'Larutan NaI', isCorrect: false },
+      { key: 'E', text: 'Lelehan KBr', isCorrect: false },
+    ],
+    explanation:
+      'Pada elektrolisis larutan Na₂SO₄ dengan elektrode karbon: di katode air tereduksi menjadi gas H₂ (2H₂O(l) + 2e⁻ → H₂(g) + 2OH⁻(aq)) karena Na⁺ golongan IA tidak tereduksi; di anode air teroksidasi menjadi gas O₂ (2H₂O(l) → O₂(g) + 4H⁺(aq) + 4e⁻) karena SO₄²⁻ sisa asam oksi. Keduanya menghasilkan gas.',
+  },
+  {
+    id: 'q21',
+    type: 'multiple_choice',
+    title: 'Soal 21',
+    topic: 'Zat yang Dihasilkan di Katode pada Larutan MgCl₂',
+    questionText:
+      'Zat yang dihasilkan di katode pada elektrolisis larutan MgCl₂ adalah…',
+    options: [
+      { key: 'A', text: 'Gas klor', isCorrect: false },
+      { key: 'B', text: 'Gas hydrogen', isCorrect: true },
+      { key: 'C', text: 'Gas oksigen', isCorrect: false },
+      { key: 'D', text: 'Endapan MgCl₂', isCorrect: false },
+      { key: 'E', text: 'Endapan Mg', isCorrect: false },
+    ],
+    explanation:
+      'Dalam larutan MgCl₂, ion Mg²⁺ (Golongan IIA) memiliki potensial reduksi lebih negatif dibandingkan air, sehingga air yang tereduksi di katode: 2H₂O(l) + 2e⁻ → H₂(g) + 2OH⁻(aq), menghasilkan gas hidrogen (H₂).',
+  },
+  {
+    id: 'q22',
+    type: 'multiple_choice',
+    title: 'Soal 22',
+    topic: 'Hasil Elektrolisis Larutan KCl',
+    questionText:
+      'Hasil yang diperoleh pada elektrolisis larutan KCl adalah…',
+    options: [
+      { key: 'A', text: 'Logam K dan HCl', isCorrect: false },
+      { key: 'B', text: 'Logam K dan gas Cl₂', isCorrect: false },
+      { key: 'C', text: 'Lelehan K dan gas Cl₂', isCorrect: false },
+      { key: 'D', text: 'Gas H₂ dan gas Cl₂', isCorrect: true },
+      { key: 'E', text: 'Logam K, gas Cl₂, dan gas H₂', isCorrect: false },
+    ],
+    explanation:
+      'Pada elektrolisis larutan KCl: di katode, K⁺ (Golongan IA) kalah bersaing dengan air sehingga air tereduksi menghasilkan gas H₂ (2H₂O(l) + 2e⁻ → H₂(g) + 2OH⁻(aq)). Di anode, ion Cl⁻ teroksidasi menghasilkan gas Cl₂ (2Cl⁻(aq) → Cl₂(g) + 2e⁻).',
+  },
 ];
 
-const STORAGE_KEY_QUESTIONS = 'chemverse_questions_bank_v2';
+const STORAGE_KEY_QUESTIONS = 'chemverse_questions_bank_v3';
 
 export const questionStore = {
   getQuestions(): QuizQuestion[] {

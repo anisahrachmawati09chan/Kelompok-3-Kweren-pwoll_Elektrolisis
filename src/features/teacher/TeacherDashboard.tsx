@@ -299,7 +299,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
             <div className="teacher-stat-card">
               <span className="stat-card-label">Siswa Selesai Latihan</span>
               <div className="stat-card-val text-success">{completedStudents} Siswa</div>
-              <span className="stat-card-desc">Telah menuntaskan 4 soal</span>
+              <span className="stat-card-desc">Telah menuntaskan {questions.length} soal</span>
             </div>
 
             <div className="teacher-stat-card">
@@ -459,11 +459,11 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                 type="button"
                 className="btn btn-secondary"
                 onClick={() => {
-                  if (confirm('Kembalikan bank soal ke 4 soal standar Kurikulum Merdeka?')) {
+                  if (confirm('Kembalikan bank soal ke daftar soal standar bawaan?')) {
                     onResetQuestions();
                   }
                 }}
-                title="Reset kembali ke 4 soal bawaan PRD"
+                title="Reset kembali ke daftar soal standar bawaan"
               >
                 <RotateCcw size={16} />
                 <span>Reset Soal Bawaan</span>
