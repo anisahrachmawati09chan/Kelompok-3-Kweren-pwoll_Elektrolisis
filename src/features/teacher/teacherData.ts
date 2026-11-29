@@ -41,6 +41,7 @@ export interface TeacherQuestion {
   createdAt: string;
   replies: QuestionReply[];
   likes: number;
+  pinned?: boolean;
 }
 
 export const TEACHERS_LIST: Teacher[] = [
@@ -107,20 +108,29 @@ export const INITIAL_QUESTIONS: TeacherQuestion[] = [
     teacherId: 'guru-ratna',
     teacherName: 'Dra. Hj. Ratna Juwita, M.Pd.',
     topic: 'Aturan Katode & Anode (KRAO & PANIC)',
-    title: 'Bagaimana cara mudah mengingat kutub positif dan negatif di sel elektrolisis vs sel volta?',
-    content: 'Bu Ratna, saya sering tertukar kutub Anode dan Katode antara Sel Volta dan Sel Elektrolisis ketika ulangan. Apakah ada cara mudah mengingatnya agar tidak salah tanda positif atau negatif?',
+    title: 'Bagaimana cara mudah mengingat kutub elektroda di sel elektrolisis vs sel volta?',
+    content: 'Saya sering sekali tertukar kutub positif dan negatif saat ujian. Apakah ada cara mudah mengingatnya agar tidak salah memasangkan reaksi reduksi dan oksidasi?',
     status: 'answered',
-    createdAt: 'Hari ini, 09:15 WIB',
+    createdAt: '2026-11-16 09:15',
     likes: 8,
+    pinned: true,
     replies: [
       {
         id: 'rep-101',
         senderType: 'teacher',
         senderName: 'Dra. Hj. Ratna Juwita, M.Pd.',
         senderRole: 'Guru Kimia Pengampu',
-        timestamp: 'Hari ini, 09:28 WIB',
+        timestamp: '2026-11-16 09:28',
         content: `Halo Elsa! Pertanyaan yang sangat bagus dan sering sekali mengecoh siswa saat ujian.\n\nKuncinya ada pada dua aturan emas:\n1. **KRAO (Katode Reduksi, Anode Oksidasi)**: Aturan ini BERLAKU TETAP baik di Sel Volta maupun Sel Elektrolisis! Dimana ada reduksi pasti katode, dimana ada oksidasi pasti anode.\n2. Untuk kutub di Sel Elektrolisis, gunakan mnemonik **PANIC**:\n   • **P**ositive is **A**node (Anode = Kutub Positif)\n   • **N**egative **I**s **C**athode (Katode = Kutub Negatif)\n\nIngat di sel elektrolisis kita butuh sumber arus luar (baterai DC), sehingga katode terhubung ke kutub negatif baterai (menarik kation bermuatan positif), sedangkan anode terhubung ke kutub positif (menarik anion bermuatan negatif). Tetap semangat belajarnya ya!`,
         formulaNotes: 'PANIC: Positive Anode, Negative Is Cathode | KRAO: Katode-Reduksi, Anode-Oksidasi',
+      },
+      {
+        id: 'rep-101-sub',
+        senderType: 'student',
+        senderName: 'Elsa Rasengraffe',
+        senderRole: 'Penanya (Kelas 12 IPA 1)',
+        timestamp: '2026-11-16 09:40',
+        content: 'Terima kasih banyak Bu Ratna! Mnemonik PANIC dan KRAO sangat mudah dipahami dan membantu sekali untuk persiapan ujian.',
       },
     ],
   },
@@ -130,21 +140,21 @@ export const INITIAL_QUESTIONS: TeacherQuestion[] = [
     studentClass: 'Kelas 12 IPA 2',
     teacherId: 'guru-fauzi',
     teacherName: 'Ahmad Fauzi, S.Si., M.Sc.',
-    topic: 'Elektrolisis Larutan vs Lelehan / Cairan',
-    title: 'Mengapa pada elektrolisis larutan NaCl yang terbentuk di katode adalah gas H₂, bukan endapan Na?',
-    content: 'Pak Fauzi, kenapa kalau larutan NaCl yang dielektrolisis di katode keluar gas H₂, sedangkan kalau lelehan (cairan murni) NaCl yang mengendap adalah logam Na? Kapan kita tahu air yang bereaksi?',
+    topic: 'Hukum Faraday & Perhitungan',
+    title: 'Perhitungan satuan waktu pada rumus Faraday w = (e . i . t) / 96500',
+    content: 'Pak Fauzi, saat menghitung massa endapan dengan rumus w = (e . i . t) / 96500, jika waktu di soal diberikan dalam satuan menit atau jam, apakah wajib diubah ke detik/sekon sebelum dimasukkan ke rumus?',
     status: 'answered',
-    createdAt: 'Kemarin, 14:20 WIB',
-    likes: 12,
+    createdAt: '2026-11-17 08:40',
+    likes: 6,
     replies: [
       {
         id: 'rep-102',
         senderType: 'teacher',
         senderName: 'Ahmad Fauzi, S.Si., M.Sc.',
         senderRole: 'Guru Kimia & Pembina OSN',
-        timestamp: 'Kemarin, 14:42 WIB',
-        content: `Halo Revalina! Ini inti pemahaman fase larutan vs lelehan elektrolisis.\n\n1. **Pada Lelehan / Cairan murni (tanpa air)**:\n   Tidak ada molekul H₂O sama sekali. Maka ion Na⁺ tidak punya pesaing, sehingga Na⁺ wajib tereduksi menjadi logam Na:\n   Na⁺ + e⁻ → Na(s)\n\n2. **Pada Larutan (ada pelarut air H₂O)**:\n   Di katode terjadi kompetisi reduksi antara ion Na⁺ dan molekul H₂O. Nilai potensial reduksi standar E° air (-0,83 V) jauh lebih besar daripada E° ion Na⁺ (-2,71 V). Artinya air lebih mudah tereduksi!\n   Reaksi di katode:\n   2H₂O(l) + 2e⁻ → H₂(g) + 2OH⁻(aq)\n\n**Kaidah Singkat Guru:** Logam Golongan IA (Na, K), IIA (Mg, Ca), Al, dan Mn jika dalam bentuk larutan, maka **airlah yang tereduksi** menghasilkan gas H₂ dan basa OH⁻!`,
-        formulaNotes: '2H₂O(l) + 2e⁻ → H₂(g) + 2OH⁻(aq) [E° = -0.83 V > E° Na⁺ = -2.71 V]',
+        timestamp: '2026-11-17 08:55',
+        content: `Halo Revalina! Tepat sekali, satuan waktu t WAJIB dalam detik (sekon).\n\nAlasannya:\nKuat arus listrik 1 Ampere didefinisikan sebagai muatan 1 Coulomb per detik (1 A = 1 C/s). Karena tetapan Faraday F = 96.485 C/mol elektron, maka muatan listrik Q = I · t hanya menghasilkan satuan Coulomb bila t dalam detik.\n• Jika waktu dalam menit, kalikan 60.\n• Jika waktu dalam jam, kalikan 3600.\n\nJangan lupa hitung massa ekivalen e = Ar / n, dimana n adalah jumlah elektron yang terlibat pada reaksi reduksi di katode.`,
+        formulaNotes: 'Q = I · t (Coulomb) | t wajib dalam sekon (s) | w = (e · I · t) / 96500',
       },
     ],
   },

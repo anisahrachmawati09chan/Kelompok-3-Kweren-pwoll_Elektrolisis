@@ -1,0 +1,423 @@
+/**
+ * Questions Data & Store for ChemVerse
+ * Mendukung kuis dinamis untuk siswa dan fitur kelola soal (CRUD) untuk guru.
+ * Tipe soal: multiple_choice, true_false_table, multiple_select, matching
+ */
+
+export interface OptionItem {
+  key: string;
+  text: string;
+  isCorrect: boolean;
+}
+
+export interface MultipleChoiceQuestion {
+  id: string;
+  type: 'multiple_choice';
+  title: string;
+  topic: string;
+  questionText: string;
+  options: OptionItem[];
+  explanation: string;
+}
+
+export interface TrueFalseStatement {
+  num: number;
+  text: string;
+  correct: 'benar' | 'salah';
+  reason: string;
+}
+
+export interface TrueFalseQuestion {
+  id: string;
+  type: 'true_false_table';
+  title: string;
+  topic: string;
+  questionText: string;
+  statements: TrueFalseStatement[];
+}
+
+/** Pilihan Ganda Kompleks — pilih 2 atau 3 jawaban benar */
+export interface MultipleSelectQuestion {
+  id: string;
+  type: 'multiple_select';
+  title: string;
+  topic: string;
+  questionText: string;
+  requiredCount: number; // berapa jawaban benar yang harus dipilih
+  options: OptionItem[];
+  explanation: string;
+}
+
+/** Menjodohkan — pasangkan item kolom A dengan kolom B */
+export interface MatchingPair {
+  num: number;
+  leftText: string;
+  correctKey: string; // huruf kunci dari kolom B
+}
+
+export interface MatchingOption {
+  key: string;
+  text: string;
+}
+
+export interface MatchingQuestion {
+  id: string;
+  type: 'matching';
+  title: string;
+  topic: string;
+  questionText: string;
+  pairs: MatchingPair[];
+  rightOptions: MatchingOption[];
+  explanation: string;
+}
+
+export type QuizQuestion =
+  | MultipleChoiceQuestion
+  | TrueFalseQuestion
+  | MultipleSelectQuestion
+  | MatchingQuestion;
+
+export const DEFAULT_QUESTIONS: QuizQuestion[] = [
+  /* ═══════════════════════════════════════════════════════════
+     SOAL LAMA (q1–q4) — TIDAK DIHAPUS
+     ═══════════════════════════════════════════════════════════ */
+  {
+    id: 'q1',
+    type: 'multiple_choice',
+    title: 'Soal 1',
+    topic: 'Elektrolisis Larutan KNO₃ (Elektroda Inert Pt)',
+    questionText:
+      'Larutan KNO₃ dielektrolisis menggunakan elektroda platina (Pt). Diketahui bahwa platina merupakan elektroda inert. Reaksi yang terjadi pada katode dan anode secara berurutan adalah ....',
+    options: [
+      { key: 'A', text: 'Katode: K⁺ + e⁻ → K; Anode: 2NO₃⁻ → N₂ + 3O₂', isCorrect: false },
+      { key: 'B', text: 'Katode: 2H₂O + 2e⁻ → H₂ + 2OH⁻; Anode: 2H₂O → O₂ + 4H⁺ + 4e⁻', isCorrect: true },
+      { key: 'C', text: 'Katode: 2H₂O → O₂ + 4H⁺ + 4e⁻; Anode: 2H₂O + 2e⁻ → H₂ + 2OH⁻', isCorrect: false },
+      { key: 'D', text: 'Katode: K⁺ + e⁻ → K; Anode: 2H₂O → O₂ + 4H⁺ + 4e⁻', isCorrect: false },
+      { key: 'E', text: 'Katode: 2H⁺ + 2e⁻ → H₂; Anode: 2NO₃⁻ → 2NO₂ + O₂ + 2e⁻', isCorrect: false },
+    ],
+    explanation:
+      'Katode: Kation K⁺ (Golongan IA, E° = -2,92 V) kalah bersaing dengan air (E° = -0,83 V), sehingga air yang tereduksi (2H₂O + 2e⁻ → H₂ + 2OH⁻). Anode: Pt bersifat inert dan NO₃⁻ adalah sisa asam oksi (biloks N maksimum +5), sehingga air yang teroksidasi (2H₂O → O₂ + 4H⁺ + 4e⁻).',
+  },
+  {
+    id: 'q2',
+    type: 'multiple_choice',
+    title: 'Soal 2',
+    topic: 'Elektrolisis Larutan NaCl & Muatan Faraday',
+    questionText:
+      'Larutan NaCl dielektrolisis menggunakan elektroda grafit. Dari proses elektrolisis tersebut diperoleh gas klorin (Cl₂) sebanyak 11,2 liter pada kondisi STP. Diketahui volume molar gas pada STP adalah 22,4 L/mol dan tetapan Faraday sebesar 96.500 C/mol elektron. Berdasarkan informasi tersebut, pernyataan yang tepat mengenai reaksi elektrolisis dan muatan listrik yang digunakan adalah ....',
+    options: [
+      { key: 'A', text: 'Anode: 2Cl⁻ → Cl₂ + 2e⁻; Katode: 2H₂O + 2e⁻ → H₂ + 2OH⁻; Muatan listrik 48.250 C.', isCorrect: false },
+      { key: 'B', text: 'Anode: 2Cl⁻ → Cl₂ + 2e⁻; Katode: 2H₂O + 2e⁻ → H₂ + 2OH⁻; Muatan listrik 96.500 C.', isCorrect: true },
+      { key: 'C', text: 'Anode: 2H₂O → O₂ + 4H⁺ + 4e⁻; Katode: Na⁺ + e⁻ → Na; Muatan listrik 96.500 C.', isCorrect: false },
+      { key: 'D', text: 'Anode: 2Cl⁻ → Cl₂ + 2e⁻; Katode: Na⁺ + e⁻ → Na; Muatan listrik 48.250 C.', isCorrect: false },
+      { key: 'E', text: 'Anode: 2Cl⁻ → Cl₂ + 2e⁻; Katode: 2H⁺ + 2e⁻ → H₂; Muatan listrik 193.000 C.', isCorrect: false },
+    ],
+    explanation:
+      'Katode: Na⁺ tidak tereduksi dalam larutan, melainkan air (2H₂O + 2e⁻ → H₂ + 2OH⁻). Anode: Ion halida Cl⁻ teroksidasi (2Cl⁻ → Cl₂ + 2e⁻). Mol Cl₂ = 11,2 / 22,4 = 0,5 mol. Mol e⁻ = 2 × 0,5 = 1,0 mol elektron. Q = 1,0 × 96.500 = 96.500 C.',
+  },
+  {
+    id: 'q3',
+    type: 'multiple_choice',
+    title: 'Soal 3',
+    topic: 'Elektrolisis Larutan CuSO₄ dan Lelehan AgI',
+    questionText:
+      'Elektrolisis larutan CuSO₄ menggunakan elektroda Fe selama 20 menit menghasilkan endapan tembaga sebanyak 3,175 gram. Arus listrik yang sama kemudian digunakan untuk melakukan elektrolisis lelehan AgI selama 30 menit. Diketahui Ar Cu = 63,5 g/mol, Ar Ag = 108 g/mol, dan tetapan Faraday = 96.500 C/mol elektron. Jika elektrolisis AgI menghasilkan endapan perak, massa perak yang dihasilkan dan reaksi pada masing-masing elektrode secara berurutan adalah ....',
+    options: [
+      { key: 'A', text: '10,8 gram; Katode: Ag⁺ + e⁻ → Ag; Anode: 2I⁻ → I₂ + 2e⁻.', isCorrect: false },
+      { key: 'B', text: '16,2 gram; Katode: Ag⁺ + e⁻ → Ag; Anode: 2I⁻ → I₂ + 2e⁻.', isCorrect: true },
+      { key: 'C', text: '21,6 gram; Katode: Ag⁺ + e⁻ → Ag; Anode: 2I⁻ → I₂ + 2e⁻.', isCorrect: false },
+      { key: 'D', text: '16,2 gram; Katode: Ag⁺ + e⁻ → Ag; Anode: 2H₂O → O₂ + 4H⁺ + 4e⁻.', isCorrect: false },
+      { key: 'E', text: '32,4 gram; Katode: Ag⁺ + e⁻ → Ag; Anode: 2I⁻ → I₂ + 2e⁻.', isCorrect: false },
+    ],
+    explanation:
+      'CuSO₄: n(Cu) = 3,175 / 63,5 = 0,05 mol -> n(e⁻)₁ = 2 × 0,05 = 0,10 mol (20 menit). Lelehan AgI (30 menit, arus sama): n(e⁻)₂ = 1,5 × 0,10 = 0,15 mol. Katode: Ag⁺ + e⁻ → Ag -> n(Ag) = 0,15 mol. Anode: 2I⁻ → I₂ + 2e⁻ (lelehan, tanpa air). Massa Ag = 0,15 × 108 = 16,2 gram.',
+  },
+  {
+    id: 'q4',
+    type: 'true_false_table',
+    title: 'Soal 4',
+    topic: 'Pemurnian Logam Tembaga (Tabel Benar–Salah)',
+    questionText:
+      'Pemurnian logam tembaga dilakukan melalui proses elektrolisis menggunakan arus listrik sebesar 10 A dan menghasilkan 15,875 gram tembaga murni. Diketahui Ar Cu = 63,5 g/mol dan tetapan Faraday = 96.500 C/mol elektron. Tentukan apakah setiap pernyataan berikut benar atau salah!',
+    statements: [
+      {
+        num: 1,
+        text: 'Larutan elektrolit yang digunakan mengandung ion tembaga, misalnya CuSO₄.',
+        correct: 'benar',
+        reason: 'Benar: Larutan CuSO₄ berfungsi sebagai penyedia ion Cu²⁺ dalam medium elektrolit.',
+      },
+      {
+        num: 2,
+        text: 'Pada anode digunakan elektroda inert seperti platina atau grafit.',
+        correct: 'salah',
+        reason: 'Salah: Pada pemurnian tembaga, anode adalah tembaga kotor yang harus larut, bukan elektroda inert.',
+      },
+      {
+        num: 3,
+        text: 'Reaksi yang terjadi pada katode merupakan reaksi oksidasi.',
+        correct: 'salah',
+        reason: 'Salah: Katode selalu merupakan tempat terjadinya reaksi reduksi (aturan KRAO).',
+      },
+      {
+        num: 4,
+        text: 'Reaksi yang terjadi pada katode adalah Cu²⁺(aq) + 2e⁻ → Cu(s).',
+        correct: 'benar',
+        reason: 'Benar: Kation Cu²⁺ menerima 2 elektron di katode dan mengendap sebagai tembaga murni.',
+      },
+      {
+        num: 5,
+        text: 'Muatan listrik yang digunakan untuk menghasilkan 15,875 gram tembaga adalah sebesar 0,5 F.',
+        correct: 'benar',
+        reason: 'Benar: n(Cu) = 15,875/63,5 = 0,25 mol. n(e⁻) = 2 × 0,25 = 0,5 mol elektron = 0,5 Faraday.',
+      },
+      {
+        num: 6,
+        text: 'Waktu yang diperlukan untuk proses elektrolisis tersebut adalah 4.825 sekon.',
+        correct: 'benar',
+        reason: 'Benar: Q = 0,5 F × 96.500 C/F = 48.250 C. Waktu t = 48.250 / 10 = 4.825 sekon.',
+      },
+    ],
+  },
+
+  /* ═══════════════════════════════════════════════════════════
+     SOAL DARI PDF "Soal_HOTS_Sel_Elektrolisis.pdf"
+     Nomor urut 5–14 (lanjutan dari soal lama 1–4)
+     ═══════════════════════════════════════════════════════════ */
+
+  /* ── A. Pilihan Ganda (Soal 5–8 dari PDF No.1–4) ── */
+  {
+    id: 'pdf1',
+    type: 'multiple_choice',
+    title: 'Soal 5',
+    topic: 'Analisis Pengamatan Elektrolisis CuSO₄ — Elektroda Karbon (C4)',
+    questionText:
+      'Seorang siswa mengamati simulasi elektrolisis larutan CuSO₄ menggunakan elektroda karbon. Hasil pengamatannya:\n\n• Elektroda X: Terbentuk endapan kemerahan, tidak terlihat gelembung gas.\n• Elektroda Y: Tidak berubah secara nyata, terlihat gelembung gas.\n\nBerdasarkan hasil pengamatan tersebut, kesimpulan yang tepat adalah ….',
+    options: [
+      { key: 'A', text: 'Elektroda X merupakan anoda karena terjadi oksidasi Cu.', isCorrect: false },
+      { key: 'B', text: 'Elektroda Y merupakan katoda karena menghasilkan gas.', isCorrect: false },
+      { key: 'C', text: 'Elektroda X merupakan katoda karena terjadi reduksi ion Cu²⁺.', isCorrect: true },
+      { key: 'D', text: 'Elektroda Y merupakan anoda karena terjadi reduksi air.', isCorrect: false },
+      { key: 'E', text: 'Kedua elektroda mengalami reaksi reduksi.', isCorrect: false },
+    ],
+    explanation:
+      'Endapan kemerahan = tembaga (Cu) mengendap → berarti terjadi REDUKSI Cu²⁺ + 2e⁻ → Cu di elektroda X → X adalah KATODA. Gelembung gas di Y = gas O₂ dari oksidasi air (2H₂O → O₂ + 4H⁺ + 4e⁻) → Y adalah ANODA. Jawaban: C. (Level kognitif C4 — menganalisis)',
+  },
+  {
+    id: 'pdf2',
+    type: 'multiple_choice',
+    title: 'Soal 6',
+    topic: 'Pengaruh Jenis Elektroda terhadap Konsentrasi Ion Cu²⁺ (C4)',
+    questionText:
+      'Dua sel elektrolisis menggunakan larutan CuSO₄ dengan jenis elektroda berbeda:\n\n• Sel I: Anoda karbon, Katoda karbon.\n• Sel II: Anoda tembaga, Katoda karbon.\n\nSetelah elektrolisis, konsentrasi ion Cu²⁺ pada sel I berkurang, sedangkan pada sel II relatif tetap. Fenomena tersebut terjadi karena ….',
+    options: [
+      { key: 'A', text: 'Elektroda karbon menghasilkan ion Cu²⁺.', isCorrect: false },
+      { key: 'B', text: 'Anoda tembaga mengalami oksidasi dan menghasilkan ion Cu²⁺.', isCorrect: true },
+      { key: 'C', text: 'Katoda karbon mengalami oksidasi pada sel II.', isCorrect: false },
+      { key: 'D', text: 'Ion Cu²⁺ mengalami oksidasi pada katoda.', isCorrect: false },
+      { key: 'E', text: 'Elektroda tembaga tidak terlibat dalam reaksi elektrolisis.', isCorrect: false },
+    ],
+    explanation:
+      'Sel I: anoda inert (karbon) → air teroksidasi, Cu²⁺ terus tereduksi di katoda → konsentrasi Cu²⁺ berkurang. Sel II: anoda aktif (tembaga) → Cu → Cu²⁺ + 2e⁻, menggantikan Cu²⁺ yang diendapkan di katoda → konsentrasi Cu²⁺ relatif tetap. Jawaban: B.',
+  },
+  {
+    id: 'pdf3',
+    type: 'multiple_choice',
+    title: 'Soal 7',
+    topic: 'Evaluasi Pernyataan tentang Aliran Elektron (C5)',
+    questionText:
+      'Seorang siswa menyatakan bahwa elektron bergerak melalui larutan elektrolit dari anoda menuju katoda. Ia menggunakan munculnya produk reaksi pada kedua elektroda sebagai bukti. Evaluasi yang tepat terhadap pernyataan tersebut adalah ….',
+    options: [
+      { key: 'A', text: 'Benar, karena elektron merupakan pembawa muatan utama dalam larutan.', isCorrect: false },
+      { key: 'B', text: 'Benar, karena anion membawa elektron menuju katoda.', isCorrect: false },
+      { key: 'C', text: 'Salah, karena elektron hanya bergerak melalui larutan elektrolit.', isCorrect: false },
+      { key: 'D', text: 'Salah, karena elektron bergerak melalui rangkaian luar, sedangkan ion membawa muatan dalam elektrolit.', isCorrect: true },
+      { key: 'E', text: 'Salah, karena elektrolisis tidak melibatkan perpindahan muatan.', isCorrect: false },
+    ],
+    explanation:
+      'Elektron TIDAK bergerak melalui larutan. Dalam larutan elektrolit, muatan dibawa oleh ION (kation bergerak ke katoda, anion bergerak ke anoda). Elektron hanya bergerak melalui rangkaian luar (kawat/kabel) dari sumber DC ke katoda dan dari anoda kembali ke sumber DC. Jawaban: D. (Level kognitif C5 — mengevaluasi)',
+  },
+  {
+    id: 'pdf4',
+    type: 'multiple_choice',
+    title: 'Soal 8',
+    topic: 'Kesalahan dalam Pelapisan Logam / Elektroplating (C4)',
+    questionText:
+      'Dalam suatu kasus pelapisan logam, benda yang seharusnya dilapisi justru mengalami pengurangan massa. Kesalahan yang paling mungkin terjadi adalah ….',
+    options: [
+      { key: 'A', text: 'Benda tersebut ditempatkan sebagai anoda dan mengalami oksidasi.', isCorrect: true },
+      { key: 'B', text: 'Benda tersebut ditempatkan sebagai katoda dan mengalami reduksi.', isCorrect: false },
+      { key: 'C', text: 'Ion logam bergerak menuju katoda.', isCorrect: false },
+      { key: 'D', text: 'Elektron diterima oleh ion logam pada katoda.', isCorrect: false },
+      { key: 'E', text: 'Logam pelapis mengalami reduksi pada permukaan benda.', isCorrect: false },
+    ],
+    explanation:
+      'Jika benda justru kehilangan massa → benda mengalami oksidasi → benda salah ditempatkan sebagai ANODA (seharusnya KATODA). Pada elektroplating, benda yang dilapisi harus menjadi katoda agar ion logam pelapis tereduksi dan mengendap di permukaannya. Jawaban: A.',
+  },
+
+  /* ── B. Pilihan Ganda Kompleks (Soal 9–11 dari PDF No.5–7) ── */
+  {
+    id: 'pdf5',
+    type: 'multiple_select',
+    title: 'Soal 9',
+    topic: 'Analisis Data Dua Sel Elektrolisis CuSO₄ (C4) — Pilih 2 Jawaban',
+    questionText:
+      'Hasil pengamatan dua sel elektrolisis larutan CuSO₄:\n\n• Sel A: Anoda karbon, Katoda karbon → massa anoda relatif tetap, warna larutan memudar.\n• Sel B: Anoda tembaga, Katoda karbon → massa anoda berkurang, warna larutan relatif tetap.\n\nBerdasarkan data tersebut, pilihlah DUA (2) pernyataan yang benar.',
+    requiredCount: 2,
+    options: [
+      { key: 'A', text: 'Anoda tembaga pada sel B mengalami oksidasi.', isCorrect: true },
+      { key: 'B', text: 'Berkurangnya intensitas warna pada sel A menunjukkan berkurangnya konsentrasi ion Cu²⁺.', isCorrect: true },
+      { key: 'C', text: 'Elektroda karbon pada sel A menghasilkan ion Cu²⁺.', isCorrect: false },
+      { key: 'D', text: 'Katoda pada sel B mengalami oksidasi.', isCorrect: false },
+      { key: 'E', text: 'Jenis elektroda tidak memengaruhi hasil elektrolisis.', isCorrect: false },
+    ],
+    explanation:
+      'A: Benar — anoda Cu aktif teroksidasi (Cu → Cu²⁺ + 2e⁻), sehingga massa anoda berkurang. B: Benar — warna biru CuSO₄ memudar karena Cu²⁺ diendapkan di katoda tanpa digantikan (anoda inert). C: Salah — karbon inert tidak melepas Cu²⁺. D: Salah — katoda selalu tempat reduksi. E: Salah — jenis elektroda sangat memengaruhi. Kunci: A dan B.',
+  },
+  {
+    id: 'pdf6',
+    type: 'multiple_select',
+    title: 'Soal 10',
+    topic: 'Pola Data Hukum Faraday — Hubungan Arus, Waktu, dan Massa (C4) — Pilih 3 Jawaban',
+    questionText:
+      'Empat percobaan elektrolisis CuSO₄ menghasilkan data berikut:\n\n• Percobaan I: 1 A, 10 menit → 0,20 g endapan Cu\n• Percobaan II: 2 A, 10 menit → 0,40 g endapan Cu\n• Percobaan III: 1 A, 20 menit → 0,40 g endapan Cu\n• Percobaan IV: 2 A, 20 menit → 0,80 g endapan Cu\n\nBerdasarkan pola data tersebut, pilihlah TIGA (3) pernyataan yang benar.',
+    requiredCount: 3,
+    options: [
+      { key: 'A', text: 'Peningkatan kuat arus pada waktu yang sama meningkatkan massa endapan.', isCorrect: true },
+      { key: 'B', text: 'Massa endapan tidak dipengaruhi oleh waktu elektrolisis.', isCorrect: false },
+      { key: 'C', text: 'Percobaan II dan III menghasilkan massa endapan sama karena jumlah muatan listriknya sama.', isCorrect: true },
+      { key: 'D', text: 'Massa endapan berbanding terbalik dengan jumlah muatan listrik.', isCorrect: false },
+      { key: 'E', text: 'Data menunjukkan bahwa massa endapan sebanding dengan jumlah muatan listrik.', isCorrect: true },
+    ],
+    explanation:
+      'A: Benar — Percobaan I vs II: arus 2× lipat, waktu tetap → massa 2× lipat. B: Salah — Percobaan I vs III menunjukkan waktu 2× lipat → massa 2× lipat. C: Benar — Q(II) = 2A × 600s = 1.200 C = Q(III) = 1A × 1.200s → massa sama (0,40 g). D: Salah — massa BERBANDING LURUS. E: Benar — sesuai Hukum Faraday I (m ∝ Q). Kunci: A, C, dan E.',
+  },
+  {
+    id: 'pdf7',
+    type: 'multiple_select',
+    title: 'Soal 11',
+    topic: 'Simulasi Pemurnian Logam Tembaga (C4) — Pilih 3 Jawaban',
+    questionText:
+      'Suatu simulasi pemurnian logam tembaga menunjukkan bahwa massa anoda berkurang, massa katoda bertambah, dan sebagian pengotor terkumpul di dasar wadah. Berdasarkan fenomena tersebut, pilihlah TIGA (3) pernyataan yang benar.',
+    requiredCount: 3,
+    options: [
+      { key: 'A', text: 'Tembaga pada anoda mengalami oksidasi menjadi ion Cu²⁺.', isCorrect: true },
+      { key: 'B', text: 'Pertambahan massa katoda disebabkan oleh reduksi ion Cu²⁺.', isCorrect: true },
+      { key: 'C', text: 'Seluruh pengotor pada anoda berpindah dan mengendap pada katoda.', isCorrect: false },
+      { key: 'D', text: 'Proses tersebut menghasilkan tembaga yang lebih murni pada katoda.', isCorrect: true },
+      { key: 'E', text: 'Berkurangnya massa anoda menunjukkan terjadinya reduksi.', isCorrect: false },
+    ],
+    explanation:
+      'A: Benar — anoda Cu kotor teroksidasi (Cu → Cu²⁺ + 2e⁻). B: Benar — Cu²⁺ tereduksi di katoda → Cu murni mengendap → massa katoda bertambah. C: Salah — pengotor TIDAK berpindah ke katoda; pengotor yang kurang aktif (Ag, Au) jatuh sebagai lumpur anoda di dasar wadah. D: Benar — tujuan pemurnian = mendapat Cu murni di katoda. E: Salah — massa anoda berkurang karena OKSIDASI, bukan reduksi. Kunci: A, B, dan D.',
+  },
+
+  /* ── C. Menjodohkan (Soal 12–14 dari PDF No.8–10) ── */
+  {
+    id: 'pdf8',
+    type: 'matching',
+    title: 'Soal 12',
+    topic: 'Analisis Fenomena pada Sel Elektrolisis (C4) — Menjodohkan',
+    questionText:
+      'Pasangkan setiap fenomena pada Kolom A dengan analisis yang tepat pada Kolom B.',
+    pairs: [
+      { num: 1, leftText: 'Massa anoda tembaga berkurang.', correctKey: 'B' },
+      { num: 2, leftText: 'Terbentuk endapan tembaga pada katoda.', correctKey: 'D' },
+      { num: 3, leftText: 'Warna biru larutan CuSO₄ memudar.', correctKey: 'A' },
+      { num: 4, leftText: 'Reaksi berhenti ketika sumber listrik diputus.', correctKey: 'C' },
+    ],
+    rightOptions: [
+      { key: 'A', text: 'Konsentrasi ion Cu²⁺ berkurang.' },
+      { key: 'B', text: 'Terjadi oksidasi logam.' },
+      { key: 'C', text: 'Tidak terdapat aliran arus listrik yang diperlukan.' },
+      { key: 'D', text: 'Terjadi reduksi ion logam.' },
+    ],
+    explanation:
+      '1–B: Massa anoda berkurang karena Cu teroksidasi (Cu → Cu²⁺ + 2e⁻). 2–D: Endapan tembaga = reduksi ion Cu²⁺ + 2e⁻ → Cu. 3–A: Warna biru memudar = konsentrasi Cu²⁺ berkurang. 4–C: Tanpa sumber arus DC, tidak ada driving force untuk reaksi tidak spontan.',
+  },
+  {
+    id: 'pdf9',
+    type: 'matching',
+    title: 'Soal 13',
+    topic: 'Analisis Faktor yang Memengaruhi Elektrolisis (C4) — Menjodohkan',
+    questionText:
+      'Pasangkan setiap perubahan kondisi pada Kolom A dengan pengaruhnya yang tepat pada Kolom B.',
+    pairs: [
+      { num: 1, leftText: 'Kuat arus meningkat pada waktu tetap.', correctKey: 'B' },
+      { num: 2, leftText: 'Waktu elektrolisis meningkat pada arus tetap.', correctKey: 'D' },
+      { num: 3, leftText: 'Anoda inert diganti dengan anoda aktif.', correctKey: 'C' },
+      { num: 4, leftText: 'Jenis elektrolit diganti.', correctKey: 'A' },
+    ],
+    rightOptions: [
+      { key: 'A', text: 'Jenis produk reaksi dapat berubah.' },
+      { key: 'B', text: 'Massa endapan meningkat akibat bertambahnya muatan per satuan waktu.' },
+      { key: 'C', text: 'Reaksi pada anoda dapat berubah karena elektroda terlibat dalam reaksi.' },
+      { key: 'D', text: 'Massa endapan meningkat akibat bertambahnya durasi perpindahan muatan.' },
+    ],
+    explanation:
+      '1–B: Arus naik, waktu tetap → Q = I×t naik → massa endapan naik (Hukum Faraday I). 2–D: Waktu naik, arus tetap → Q naik → massa naik. 3–C: Anoda aktif ikut teroksidasi (berbeda dari anoda inert yang hanya air teroksidasi). 4–A: Elektrolit berbeda → ion berbeda → produk reaksi berbeda.',
+  },
+  {
+    id: 'pdf10',
+    type: 'matching',
+    title: 'Soal 14',
+    topic: 'Analisis Permasalahan Penerapan Elektrolisis (C4) — Menjodohkan',
+    questionText:
+      'Pasangkan setiap permasalahan/fenomena pada Kolom A dengan analisis yang tepat pada Kolom B.',
+    pairs: [
+      { num: 1, leftText: 'Perhiasan yang seharusnya dilapisi justru mengalami pelarutan.', correctKey: 'C' },
+      { num: 2, leftText: 'Tembaga murni terbentuk dari tembaga yang mengandung pengotor.', correctKey: 'A' },
+      { num: 3, leftText: 'Endapan logam lebih banyak ketika jumlah muatan listrik meningkat.', correctKey: 'D' },
+      { num: 4, leftText: 'Reaksi elektrolisis tidak berlangsung tanpa sumber energi listrik.', correctKey: 'B' },
+    ],
+    rightOptions: [
+      { key: 'A', text: 'Pemurnian logam melalui oksidasi dan reduksi.' },
+      { key: 'B', text: 'Diperlukan energi listrik untuk mendorong reaksi tidak spontan.' },
+      { key: 'C', text: 'Kesalahan penempatan benda sebagai anoda.' },
+      { key: 'D', text: 'Sesuai dengan prinsip Hukum Faraday I.' },
+    ],
+    explanation:
+      '1–C: Benda larut karena salah ditempatkan sebagai anoda (teroksidasi), seharusnya katoda. 2–A: Pemurnian Cu → Cu kotor (anoda) teroksidasi, Cu murni mengendap di katoda. 3–D: m ∝ Q (Hukum Faraday I). 4–B: Elektrolisis = reaksi tidak spontan → butuh energi listrik dari luar.',
+  },
+];
+
+const STORAGE_KEY_QUESTIONS = 'chemverse_questions_bank_v2';
+
+export const questionStore = {
+  getQuestions(): QuizQuestion[] {
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        const raw = localStorage.getItem(STORAGE_KEY_QUESTIONS);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            return parsed;
+          }
+        }
+      }
+    } catch (err) {
+      console.warn('Gagal memuat bank soal:', err);
+    }
+    return DEFAULT_QUESTIONS;
+  },
+
+  saveQuestions(questions: QuizQuestion[]): void {
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        localStorage.setItem(STORAGE_KEY_QUESTIONS, JSON.stringify(questions));
+      }
+    } catch (err) {
+      console.warn('Gagal menyimpan bank soal:', err);
+    }
+  },
+
+  resetToDefault(): QuizQuestion[] {
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        localStorage.removeItem(STORAGE_KEY_QUESTIONS);
+      }
+    } catch (err) {
+      console.warn('Gagal mereset bank soal:', err);
+    }
+    return DEFAULT_QUESTIONS;
+  },
+};
+
