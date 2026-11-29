@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import type { QuizQuestion } from '../../data/questionsData';
 import { DEFAULT_QUESTIONS } from '../../data/questionsData';
+import type { MultipleSelectQuestion, MatchingQuestion } from '../../data/questionsData';
 import { Subtopic11Infographic } from './subtopics/Subtopic11Infographic';
 import { Subtopic12Infographic } from './subtopics/Subtopic12Infographic';
 import { Subtopic13Infographic } from './subtopics/Subtopic13Infographic';
@@ -50,10 +51,12 @@ export const LabSheetModal: React.FC<LabSheetModalProps> = ({
         return {
           mc: parsed.mc as Record<string, string> || {},
           tf: parsed.tf as Record<string, Record<number, 'benar' | 'salah' | null>> || {},
+          ms: parsed.ms as Record<string, string[]> || {},
+          match: parsed.match as Record<string, Record<number, string>> || {},
         };
       }
     } catch { /* abaikan error parse */ }
-    return { mc: {}, tf: {} };
+    return { mc: {}, tf: {}, ms: {}, match: {} };
   }, [DRAFT_KEY]);
 
   const draft = loadDraft();
@@ -64,11 +67,22 @@ export const LabSheetModal: React.FC<LabSheetModalProps> = ({
   // State jawaban tabel benar-salah dinamis (qId -> { num: 'benar' | 'salah' })
   const [tfAnswers, setTfAnswers] = useState<Record<string, Record<number, 'benar' | 'salah' | null>>>(draft.tf);
 
+  // State jawaban pilihan ganda kompleks / multiple select (qId -> Set of chosen keys)
+  const [msAnswers, setMsAnswers] = useState<Record<string, string[]>>(draft.ms || {});
+
+  // State jawaban menjodohkan / matching (qId -> { num: chosenKey })
+  const [matchAnswers, setMatchAnswers] = useState<Record<string, Record<number, string>>>(draft.match || {});
+
   // Simpan draft ke localStorage setiap kali jawaban berubah
   const saveDraft = useCallback(
-    (mc: Record<string, string>, tf: Record<string, Record<number, 'benar' | 'salah' | null>>) => {
+    (
+      mc: Record<string, string>,
+      tf: Record<string, Record<number, 'benar' | 'salah' | null>>,
+      ms: Record<string, string[]>,
+      match: Record<string, Record<number, string>>,
+    ) => {
       try {
-        localStorage.setItem(DRAFT_KEY, JSON.stringify({ mc, tf }));
+        localStorage.setItem(DRAFT_KEY, JSON.stringify({ mc, tf, ms, match }));
       } catch { /* abaikan error storage */ }
     },
     [DRAFT_KEY]
@@ -106,8 +120,8 @@ export const LabSheetModal: React.FC<LabSheetModalProps> = ({
   const handleSelectMCOption = (questionId: string, optKey: string) => {
     const updated = { ...mcAnswers, [questionId]: optKey };
     setMcAnswers(updated);
-    saveDraft(updated, tfAnswers);
-    calcAndNotifyScore(updated, tfAnswers);
+    saveDraft(updated, tfAnswers, msAnswers, matchAnswers);
+    calcAndNotifyScore(updated, tfAnswers, msAnswers, matchAnswers);
   };
 
   // Handler memilih benar/salah pada tabel
@@ -116,14 +130,37 @@ export const LabSheetModal: React.FC<LabSheetModalProps> = ({
     const updatedQ = { ...prevQ, [statementNum]: value };
     const updatedAll = { ...tfAnswers, [questionId]: updatedQ };
     setTfAnswers(updatedAll);
-    saveDraft(mcAnswers, updatedAll);
-    calcAndNotifyScore(mcAnswers, updatedAll);
+    saveDraft(mcAnswers, updatedAll, msAnswers, matchAnswers);
+    calcAndNotifyScore(mcAnswers, updatedAll, msAnswers, matchAnswers);
+  };
+
+  // Handler toggle pilihan ganda kompleks (multiple select)
+  const handleToggleMSOption = (questionId: string, optKey: string) => {
+    const prev = msAnswers[questionId] || [];
+    const isSelected = prev.includes(optKey);
+    const updated = isSelected ? prev.filter((k) => k !== optKey) : [...prev, optKey];
+    const updatedAll = { ...msAnswers, [questionId]: updated };
+    setMsAnswers(updatedAll);
+    saveDraft(mcAnswers, tfAnswers, updatedAll, matchAnswers);
+    calcAndNotifyScore(mcAnswers, tfAnswers, updatedAll, matchAnswers);
+  };
+
+  // Handler pilih pasangan menjodohkan
+  const handleSelectMatch = (questionId: string, pairNum: number, chosenKey: string) => {
+    const prevQ = matchAnswers[questionId] || {};
+    const updatedQ = { ...prevQ, [pairNum]: chosenKey };
+    const updatedAll = { ...matchAnswers, [questionId]: updatedQ };
+    setMatchAnswers(updatedAll);
+    saveDraft(mcAnswers, tfAnswers, msAnswers, updatedAll);
+    calcAndNotifyScore(mcAnswers, tfAnswers, msAnswers, updatedAll);
   };
 
   // Hitung skor total dan simpan ke rekam nilai siswa
   const calcAndNotifyScore = (
     currentMC: Record<string, string>,
-    currentTF: Record<string, Record<number, 'benar' | 'salah' | null>>
+    currentTF: Record<string, Record<number, 'benar' | 'salah' | null>>,
+    currentMS: Record<string, string[]>,
+    currentMatch: Record<string, Record<number, string>>,
   ) => {
     let score = 0;
     questions.forEach((q) => {
@@ -139,6 +176,21 @@ export const LabSheetModal: React.FC<LabSheetModalProps> = ({
         if (allCorrect) {
           score += 1;
         }
+      } else if (q.type === 'multiple_select') {
+        const msQ = q as MultipleSelectQuestion;
+        const chosen = currentMS[q.id] || [];
+        const correctKeys = msQ.options.filter((o) => o.isCorrect).map((o) => o.key).sort();
+        const chosenSorted = [...chosen].sort();
+        if (correctKeys.length === chosenSorted.length && correctKeys.every((k, i) => k === chosenSorted[i])) {
+          score += 1;
+        }
+      } else if (q.type === 'matching') {
+        const mQ = q as MatchingQuestion;
+        const ans = currentMatch[q.id] || {};
+        const allPairsCorrect = mQ.pairs.every((p) => ans[p.num] === p.correctKey);
+        if (allPairsCorrect) {
+          score += 1;
+        }
       }
     });
 
@@ -150,6 +202,8 @@ export const LabSheetModal: React.FC<LabSheetModalProps> = ({
   const handleResetQuiz = () => {
     setMcAnswers({});
     setTfAnswers({});
+    setMsAnswers({});
+    setMatchAnswers({});
     // Hapus juga draft yang tersimpan agar skor tidak tercampur
     try { localStorage.removeItem(DRAFT_KEY); } catch { /* abaikan */ }
     if (onScoreUpdate) {
@@ -168,6 +222,21 @@ export const LabSheetModal: React.FC<LabSheetModalProps> = ({
       const answersForQ = tfAnswers[q.id] || {};
       const allCorrect = q.statements.every((st) => answersForQ[st.num] === st.correct);
       if (allCorrect) currentScore += 1;
+    } else if (q.type === 'multiple_select') {
+      const msQ = q as MultipleSelectQuestion;
+      const chosen = msAnswers[q.id] || [];
+      const correctKeys = msQ.options.filter((o) => o.isCorrect).map((o) => o.key).sort();
+      const chosenSorted = [...chosen].sort();
+      if (correctKeys.length === chosenSorted.length && correctKeys.every((k, i) => k === chosenSorted[i])) {
+        currentScore += 1;
+      }
+    } else if (q.type === 'matching') {
+      const mQ = q as MatchingQuestion;
+      const ans = matchAnswers[q.id] || {};
+      const allPairsCorrect = mQ.pairs.every((p) => ans[p.num] === p.correctKey);
+      if (allPairsCorrect) {
+        currentScore += 1;
+      }
     }
   });
 
@@ -449,6 +518,247 @@ export const LabSheetModal: React.FC<LabSheetModalProps> = ({
                           </span>
                         )}
                       </div>
+                    </div>
+                  );
+                }
+
+                // Jika Tipe Pilihan Ganda Kompleks (multiple_select)
+                if (q.type === 'multiple_select') {
+                  const msQ = q as MultipleSelectQuestion;
+                  const chosenKeys = msAnswers[q.id] || [];
+                  const correctKeys = msQ.options.filter((opt) => opt.isCorrect).map((opt) => opt.key);
+                  const isSubmitted = chosenKeys.length >= msQ.requiredCount;
+                  const isAllCorrect =
+                    chosenKeys.length === correctKeys.length &&
+                    correctKeys.every((k) => chosenKeys.includes(k));
+
+                  return (
+                    <div key={q.id} className="quiz-question-box">
+                      <div className="q-header-row">
+                        <span className="q-number-pill">{q.title || `Soal ${idx + 1}`}</span>
+                        <span className="q-topic-tag">{q.topic}</span>
+                        <span style={{ marginLeft: 'auto', fontSize: '0.75rem', padding: '3px 9px', borderRadius: '12px', background: '#ede9fe', color: '#6d28d9', fontWeight: 700 }}>
+                          Pilihan Ganda Kompleks ({chosenKeys.length}/{msQ.requiredCount} Dipilih)
+                        </span>
+                      </div>
+
+                      <div className="q-prompt-text" style={{ whiteSpace: 'pre-line' }}>{q.questionText}</div>
+
+                      <div className="q-options-list">
+                        {msQ.options.map((opt) => {
+                          const isSelected = chosenKeys.includes(opt.key);
+                          const isCorrectOption = opt.isCorrect;
+
+                          let statusClass = '';
+                          if (isSubmitted) {
+                            if (isSelected && isCorrectOption) statusClass = 'selected-correct';
+                            else if (isSelected && !isCorrectOption) statusClass = 'selected-wrong';
+                            else if (!isSelected && isCorrectOption) statusClass = 'highlight-missed-correct';
+                          } else if (isSelected) {
+                            statusClass = 'selected-pending';
+                          }
+
+                          return (
+                            <button
+                              key={opt.key}
+                              type="button"
+                              className={`q-option-item ${statusClass}`}
+                              onClick={() => handleToggleMSOption(q.id, opt.key)}
+                              style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}
+                            >
+                              <div
+                                style={{
+                                  width: '20px',
+                                  height: '20px',
+                                  borderRadius: '5px',
+                                  border: isSelected ? '2px solid #6366f1' : '2px solid #cbd5e1',
+                                  backgroundColor: isSelected ? '#6366f1' : '#fff',
+                                  color: '#fff',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  fontSize: '0.75rem',
+                                  fontWeight: 800,
+                                  flexShrink: 0,
+                                  marginTop: '2px',
+                                }}
+                              >
+                                {isSelected ? '✓' : ''}
+                              </div>
+                              <span className="option-badge-key">{opt.key}</span>
+                              <span style={{ textAlign: 'left', flex: 1 }}>{opt.text}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {/* Info & Feedback */}
+                      {isSubmitted && (
+                        <div
+                          className={`q-explanation-panel ${
+                            isAllCorrect ? 'feedback-correct' : 'feedback-incorrect'
+                          }`}
+                        >
+                          <div className="explanation-header">
+                            {isAllCorrect ? (
+                              <>
+                                <CheckCircle2 size={18} />
+                                <span>Jawaban Anda Tepat ({correctKeys.join(', ')})!</span>
+                              </>
+                            ) : (
+                              <>
+                                <AlertTriangle size={18} />
+                                <span>Kunci jawaban yang benar: {correctKeys.join(', ')}.</span>
+                              </>
+                            )}
+                          </div>
+                          <div className="explanation-steps">
+                            <strong>Pembahasan Soal:</strong>
+                            <p style={{ margin: '0.4rem 0', lineHeight: 1.5 }}>{q.explanation}</p>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                }
+
+                // Jika Tipe Menjodohkan (matching)
+                if (q.type === 'matching') {
+                  const mQ = q as MatchingQuestion;
+                  const currentPairs = matchAnswers[q.id] || {};
+                  const answeredCount = Object.keys(currentPairs).length;
+                  const isAllAnswered = answeredCount === mQ.pairs.length;
+                  const isAllCorrect =
+                    isAllAnswered && mQ.pairs.every((p) => currentPairs[p.num] === p.correctKey);
+
+                  return (
+                    <div key={q.id} className="quiz-question-box">
+                      <div className="q-header-row">
+                        <span className="q-number-pill">{q.title || `Soal ${idx + 1}`}</span>
+                        <span className="q-topic-tag">{q.topic}</span>
+                        <span style={{ marginLeft: 'auto', fontSize: '0.75rem', padding: '3px 9px', borderRadius: '12px', background: '#dcfce7', color: '#15803d', fontWeight: 700 }}>
+                          Menjodohkan ({answeredCount}/{mQ.pairs.length} Terpasang)
+                        </span>
+                      </div>
+
+                      <div className="q-prompt-text">{q.questionText}</div>
+
+                      {/* Tabel Referensi Kolom B (Pilihan Analisis) */}
+                      <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px', margin: '12px 0' }}>
+                        <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                          Pilihan Jawaban (Kolom B):
+                        </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '8px' }}>
+                          {mQ.rightOptions.map((opt) => (
+                            <div key={opt.key} style={{ display: 'flex', gap: '8px', fontSize: '0.84rem', background: '#fff', border: '1px solid #e2e8f0', borderRadius: '6px', padding: '6px 10px' }}>
+                              <strong style={{ color: '#4f46e5' }}>{opt.key}.</strong>
+                              <span style={{ color: '#334155' }}>{opt.text}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Daftar Baris Pasangan (Kolom A -> Pilih Jawaban B) */}
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '10px' }}>
+                        {mQ.pairs.map((pair) => {
+                          const chosenKey = currentPairs[pair.num];
+                          const isPairAnswered = Boolean(chosenKey);
+                          const isPairCorrect = chosenKey === pair.correctKey;
+
+                          return (
+                            <div
+                              key={pair.num}
+                              style={{
+                                background: '#fff',
+                                border: '1.5px solid #e2e8f0',
+                                borderRadius: '10px',
+                                padding: '12px 14px',
+                                display: 'flex',
+                                flexWrap: 'wrap',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                gap: '12px',
+                              }}
+                            >
+                              <div style={{ display: 'flex', gap: '10px', flex: '1 1 280px', alignItems: 'flex-start' }}>
+                                <span style={{ width: '24px', height: '24px', borderRadius: '50%', background: '#ede9fe', color: '#6d28d9', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '0.8rem', flexShrink: 0 }}>
+                                  {pair.num}
+                                </span>
+                                <div>
+                                  <div style={{ fontSize: '0.88rem', fontWeight: 600, color: '#1e293b' }}>
+                                    {pair.leftText}
+                                  </div>
+                                  {isPairAnswered && isAllAnswered && (
+                                    <div style={{ fontSize: '0.78rem', marginTop: '4px', color: isPairCorrect ? '#16a34a' : '#dc2626', fontWeight: 600 }}>
+                                      {isPairCorrect ? `✓ Pasangan tepat (${pair.correctKey})` : `✗ Belum tepat. Kunci: ${pair.correctKey}`}
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+
+                              {/* Pilihan Tombol Opsi Kolom B (A, B, C, D) */}
+                              <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                                <span style={{ fontSize: '0.78rem', color: '#64748b', marginRight: '4px' }}>Pasangkan:</span>
+                                {mQ.rightOptions.map((opt) => {
+                                  const isSelected = chosenKey === opt.key;
+                                  return (
+                                    <button
+                                      key={opt.key}
+                                      type="button"
+                                      onClick={() => handleSelectMatch(q.id, pair.num, opt.key)}
+                                      style={{
+                                        width: '32px',
+                                        height: '32px',
+                                        borderRadius: '8px',
+                                        border: isSelected ? '2px solid #4f46e5' : '1px solid #cbd5e1',
+                                        background: isSelected ? '#4f46e5' : '#fff',
+                                        color: isSelected ? '#fff' : '#334155',
+                                        fontWeight: 700,
+                                        fontSize: '0.82rem',
+                                        cursor: 'pointer',
+                                        transition: 'all 0.15s ease',
+                                      }}
+                                      title={`${opt.key}: ${opt.text}`}
+                                    >
+                                      {opt.key}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {/* Feedback Menjodohkan */}
+                      {isAllAnswered && (
+                        <div
+                          className={`q-explanation-panel ${
+                            isAllCorrect ? 'feedback-correct' : 'feedback-incorrect'
+                          }`}
+                          style={{ marginTop: '14px' }}
+                        >
+                          <div className="explanation-header">
+                            {isAllCorrect ? (
+                              <>
+                                <CheckCircle2 size={18} />
+                                <span>Seluruh pasangan Anda BENAR!</span>
+                              </>
+                            ) : (
+                              <>
+                                <AlertTriangle size={18} />
+                                <span>
+                                  Kunci Pasangan: {mQ.pairs.map((p) => `${p.num}–${p.correctKey}`).join(', ')}
+                                </span>
+                              </>
+                            )}
+                          </div>
+                          <div className="explanation-steps">
+                            <strong>Pembahasan Menjodohkan:</strong>
+                            <p style={{ margin: '0.4rem 0', lineHeight: 1.5 }}>{q.explanation}</p>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   );
                 }

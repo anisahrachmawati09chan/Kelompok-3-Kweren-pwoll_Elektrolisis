@@ -1,0 +1,728 @@
+/* ============================================================
+   ReferenceCenterView.css — Pusat Referensi ChemVerse
+   ============================================================ */
+
+.reference-center-view {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding-bottom: 40px;
+}
+
+/* ── Hero Banner ── */
+.ref-hero-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  background: linear-gradient(135deg, #1e1b4b 0%, #312e81 60%, #4338ca 100%);
+  border-radius: 20px;
+  padding: 28px 32px;
+  color: #fff;
+  box-shadow: 0 10px 25px -5px rgba(49, 46, 129, 0.25);
+}
+
+.ref-hero-content {
+  flex: 1 1 500px;
+}
+
+.ref-pill-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #fde68a;
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+.ref-hero-title {
+  font-size: 1.6rem;
+  font-weight: 800;
+  margin: 0 0 8px;
+  letter-spacing: -0.02em;
+}
+
+.ref-hero-desc {
+  font-size: 0.92rem;
+  line-height: 1.6;
+  opacity: 0.88;
+  margin: 0;
+  max-width: 680px;
+}
+
+.ref-hero-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* ── Subtab Navigation ── */
+.ref-tab-nav {
+  display: flex;
+  gap: 8px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  padding: 6px;
+  border-radius: 14px;
+  overflow-x: auto;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+}
+
+.ref-tab-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  border: none;
+  padding: 10px 18px;
+  border-radius: 10px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #64748b;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+
+.ref-tab-btn:hover {
+  background: #f8fafc;
+  color: #1e293b;
+}
+
+.ref-tab-btn.active {
+  background: #4f46e5;
+  color: #fff;
+  font-weight: 700;
+  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+}
+
+/* ── Panel Body ── */
+.ref-panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* ── Glosarium Controls ── */
+.glossary-controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.glossary-search-box {
+  position: relative;
+  flex: 1 1 320px;
+}
+
+.glossary-search-box .search-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #94a3b8;
+}
+
+.glossary-search-box input {
+  width: 100%;
+  background: #fff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 10px 38px 10px 42px;
+  font-size: 0.88rem;
+  color: #1e293b;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.glossary-search-box input:focus {
+  border-color: #4f46e5;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+}
+
+.clear-search-btn {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: #e2e8f0;
+  border: none;
+  border-radius: 50%;
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  color: #64748b;
+  cursor: pointer;
+}
+
+.glossary-cat-pills {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.cat-pill-btn {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.cat-pill-btn:hover {
+  background: #f1f5f9;
+  color: #1e293b;
+}
+
+.cat-pill-btn.active {
+  background: #e0e7ff;
+  border-color: #6366f1;
+  color: #4338ca;
+  font-weight: 700;
+}
+
+/* ── Glosarium Cards Grid ── */
+.glossary-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+}
+
+.glossary-card {
+  background: #fff;
+  border: 1.5px solid #e8e8f0;
+  border-radius: 16px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.glossary-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 20px -5px rgba(0, 0, 0, 0.06);
+  border-color: #cbd5e1;
+}
+
+.glossary-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.glossary-term {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #1e1b4b;
+  margin: 0;
+}
+
+.glossary-tags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.glossary-cat-tag {
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
+.glossary-badge-tag {
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
+.glossary-def {
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: #334155;
+  margin: 0;
+}
+
+.glossary-example-box {
+  background: #f8fafc;
+  border-left: 3px solid #6366f1;
+  border-radius: 0 8px 8px 0;
+  padding: 8px 12px;
+  font-size: 0.82rem;
+  color: #475569;
+  line-height: 1.45;
+}
+
+.glossary-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 40px 20px;
+  background: #fff;
+  border-radius: 16px;
+  border: 1px dashed #cbd5e1;
+  color: #64748b;
+}
+
+/* ── Summary Cards (Rangkuman) ── */
+.summary-cards-container {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.summary-block-card {
+  background: #fff;
+  border: 1.5px solid #e8e8f0;
+  border-radius: 18px;
+  padding: 22px 24px;
+}
+
+.summary-card-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.summary-icon-box {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+}
+
+.summary-icon-box.katode-color { background: #0284c7; }
+.summary-icon-box.anode-color { background: #e11d48; }
+.summary-icon-box.volta-color { background: #7c3aed; }
+
+.summary-block-title {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0 0 2px;
+}
+
+.summary-block-sub {
+  font-size: 0.82rem;
+  color: #64748b;
+  margin: 0;
+}
+
+.rule-box {
+  background: #fafafa;
+  border: 1px solid #f1f5f9;
+  border-radius: 12px;
+  padding: 14px 18px;
+  font-size: 0.88rem;
+  color: #334155;
+  line-height: 1.6;
+}
+
+.rule-box ul {
+  padding-left: 20px;
+  margin-top: 8px;
+  margin-bottom: 4px;
+}
+
+.rule-box li {
+  margin-bottom: 8px;
+}
+
+.formula-inline {
+  background: #ede9fe;
+  color: #4338ca;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-family: 'Courier New', monospace;
+  font-weight: 700;
+  font-size: 0.86rem;
+  margin: 4px 0;
+  display: inline-block;
+}
+
+/* Comparison Table */
+.comparison-table-wrapper {
+  overflow-x: auto;
+  margin-top: 10px;
+}
+
+.summary-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+.summary-table th,
+.summary-table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+}
+
+.summary-table th {
+  background: #f8fafc;
+  color: #334155;
+  font-weight: 700;
+}
+
+.summary-table tr:hover td {
+  background: #f8fafc;
+}
+
+/* ── Formula Layout & Calculator ── */
+.formula-grid-layout {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 20px;
+}
+
+@media (max-width: 900px) {
+  .formula-grid-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.formula-cards-column {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.formula-doc-card {
+  background: #fff;
+  border: 1.5px solid #e8e8f0;
+  border-radius: 16px;
+  padding: 20px 22px;
+}
+
+.formula-doc-header {
+  margin-bottom: 12px;
+}
+
+.formula-tag {
+  background: #e0e7ff;
+  color: #4338ca;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+  text-transform: uppercase;
+}
+
+.formula-doc-header h3 {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #1e1b4b;
+  margin: 6px 0 0;
+}
+
+.formula-math-display {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid #6366f1;
+  padding: 14px 16px;
+  border-radius: 0 10px 10px 0;
+  font-family: 'Courier New', monospace;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #1e1b4b;
+  margin-bottom: 12px;
+}
+
+.formula-legend {
+  font-size: 0.82rem;
+  color: #475569;
+  line-height: 1.55;
+}
+
+.formula-legend ul {
+  padding-left: 18px;
+  margin: 6px 0 0;
+}
+
+.formula-legend li {
+  margin-bottom: 4px;
+}
+
+.formula-legend code {
+  background: #f1f5f9;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-weight: 700;
+  color: #334155;
+}
+
+/* Interactive Calculator */
+.interactive-calc-card {
+  background: #fff;
+  border: 2px solid #818cf8;
+  border-radius: 18px;
+  padding: 22px 24px;
+  position: sticky;
+  top: 20px;
+  box-shadow: 0 12px 28px -6px rgba(99, 102, 241, 0.15);
+}
+
+.calc-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.calc-icon {
+  width: 40px;
+  height: 40px;
+  background: #ede9fe;
+  color: #6366f1;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.calc-title {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #1e1b4b;
+  margin: 0 0 2px;
+}
+
+.calc-sub {
+  font-size: 0.78rem;
+  color: #64748b;
+  margin: 0;
+}
+
+.calc-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.preset-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.preset-btn {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  padding: 4px 9px;
+  border-radius: 6px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.preset-btn.active {
+  background: #4f46e5;
+  color: #fff;
+  border-color: #4f46e5;
+}
+
+.calc-inputs-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.calc-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.calc-field label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #475569;
+}
+
+.calc-field input {
+  background: #fafafa;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #1e293b;
+  outline: none;
+}
+
+.calc-field input:focus {
+  border-color: #6366f1;
+  background: #fff;
+}
+
+.calc-result-box {
+  background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+  border: 1.5px solid #86efac;
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.res-label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #166534;
+  text-transform: uppercase;
+}
+
+.res-main-value {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 1.9rem;
+  font-weight: 900;
+  color: #15803d;
+  margin: 4px 0 10px;
+}
+
+.res-unit {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #166534;
+}
+
+.res-details-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(22, 101, 52, 0.15);
+  font-size: 0.78rem;
+  color: #14532d;
+}
+
+.detail-sublabel {
+  display: block;
+  font-size: 0.7rem;
+  opacity: 0.8;
+}
+
+/* ── Bibliography & Curriculum ── */
+.biblio-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.biblio-section-card {
+  background: #fff;
+  border: 1.5px solid #e8e8f0;
+  border-radius: 18px;
+  padding: 22px 24px;
+}
+
+.biblio-sec-title {
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: #1e1b4b;
+  margin: 0 0 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.biblio-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.biblio-item {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  font-size: 0.88rem;
+  color: #334155;
+  line-height: 1.5;
+}
+
+.biblio-icon {
+  color: #6366f1;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.biblio-item p {
+  margin: 2px 0 4px;
+}
+
+.biblio-note {
+  display: block;
+  font-size: 0.76rem;
+  color: #64748b;
+  background: #f8fafc;
+  padding: 3px 8px;
+  border-radius: 4px;
+  display: inline-block;
+}
+
+.curriculum-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.curriculum-item {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px;
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: #334155;
+}
+
+.curr-badge {
+  display: inline-block;
+  background: #e0e7ff;
+  color: #4338ca;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 6px;
+  margin-bottom: 8px;
+}

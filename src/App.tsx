@@ -10,6 +10,8 @@ import { LabSheetModal } from './features/home/LabSheetModal';
 import { ModulAjarModal } from './features/home/ModulAjarModal';
 import { HelpModal } from './components/help/HelpModal';
 import { AskTeacherView } from './features/teacher/AskTeacherView';
+import { ReferenceCenterView } from './features/reference/ReferenceCenterView';
+import { LearningHistoryView } from './features/history/LearningHistoryView';
 import { VirtualLabModal } from './features/virtualLab/VirtualLabModal';
 import { LoginScreen } from './components/auth/LoginScreen';
 import { TeacherDashboard } from './features/teacher/TeacherDashboard';
@@ -326,10 +328,6 @@ function App() {
             handleOpenStudySheet('1.1');
             return;
           }
-          if (tabId === 'history') {
-            triggerToast('Riwayat Belajar: Modul 1 Sel Elektrolisis (100% Siap Belajar).');
-            return;
-          }
           setActiveTab(tabId);
         }}
         onLogout={handleLogout}
@@ -354,7 +352,7 @@ function App() {
           onUpdateProfile={handleUpdateProfile}
         />
 
-        {/* TAMPILAN BERDASARKAN TAB AKTIF: HALAMAN PESAN / TANYA GURU VS BERANDA */}
+        {/* TAMPILAN BERDASARKAN TAB AKTIF: HALAMAN PESAN / TANYA GURU VS PUSAT REFERENSI VS RIWAYAT VS BERANDA */}
         {activeTab === 'discuss' ? (
           <AskTeacherView
             studentProfile={userProfile}
@@ -363,6 +361,18 @@ function App() {
             onOpenTeacherDashboard={
               userProfile.role === 'teacher' ? () => setTeacherViewMode('dashboard') : undefined
             }
+          />
+        ) : activeTab === 'reference' ? (
+          <ReferenceCenterView
+            onOpenStudySheet={(subId) => handleOpenStudySheet(subId)}
+            onOpenVirtualLab={() => setIsVirtualLabOpen(true)}
+          />
+        ) : activeTab === 'history' ? (
+          <LearningHistoryView
+            userProfile={userProfile}
+            questions={questions}
+            onOpenStudySheet={(subId) => handleOpenStudySheet(subId)}
+            onOpenVirtualLab={() => setIsVirtualLabOpen(true)}
           />
         ) : (
           <>

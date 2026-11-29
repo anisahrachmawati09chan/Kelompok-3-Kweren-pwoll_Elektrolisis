@@ -23,10 +23,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
   isTeacher = false,
 }) => {
   const baseNavItems = [
-    { id: 'home', label: 'Beranda Utama', icon: Home },
-    { id: 'modules', label: 'Modul Belajar', icon: LayoutGrid },
-    { id: 'discuss', label: 'Tanya Guru & Ruang Diskusi', icon: MessageSquare, hasDot: true },
-    { id: 'history', label: 'Riwayat & Progres', icon: Clock },
+    { id: 'home', label: 'Dashboard — Seluruh kegiatan pembelajaran elektrolisis.', icon: Home },
+    { id: 'reference', label: 'Pusat Referensi — Glosarium, rangkuman materi, kumpulan rumus, dan daftar pustaka.', icon: LayoutGrid },
+    { id: 'discuss', label: 'Forum Diskusi — Diskusi dan tanya jawab pembelajaran.', icon: MessageSquare, hasDot: true },
+    { id: 'history', label: 'Riwayat Belajar — Riwayat aktivitas, nilai evaluasi, dan progres belajar.', icon: Clock },
     { id: 'help', label: 'Pusat Bantuan & Tim Pendiri', icon: HelpCircle },
   ];
 
