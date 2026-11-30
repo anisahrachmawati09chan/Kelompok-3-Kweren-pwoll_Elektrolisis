@@ -70,7 +70,15 @@ export const CHAPTERS_DATA: Chapter[] = [
       },
       {
         id: '1.4',
-        title: '1.4 Cek Pemahaman & Latihan Soal',
+        title: '1.4 Hukum Faraday 1 dan 2',
+        type: 'concept',
+        duration: '15 menit',
+        description: 'Hubungan kuantitatif muatan listrik (Q = i × t), massa zat hasil elektrolisis, sel seri, dan aplikasi pada gas.',
+        keyFormula: 'w = (e × i × t) / 96.500 | w₁ / w₂ = e₁ / e₂',
+      },
+      {
+        id: '1.5',
+        title: '1.5 Cek Pemahaman & Latihan Soal',
         type: 'quiz',
         duration: '25 menit',
         description: '22 Soal Latihan: Reaksi Katode & Anode, Hukum Faraday, HOTS, PG Kompleks, dan Menjodohkan.',
