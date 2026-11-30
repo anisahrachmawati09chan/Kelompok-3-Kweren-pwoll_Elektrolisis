@@ -3,11 +3,18 @@ import { Sidebar } from './components/dashboard/Sidebar';
 import { TopNavbar } from './components/dashboard/TopNavbar';
 import { WelcomeBanner } from './components/dashboard/WelcomeBanner';
 import { LearningCardsRow } from './components/dashboard/LearningCardsRow';
+import { HomeElectrolysisSimulation } from './components/dashboard/HomeElectrolysisSimulation';
 import { QuickAppsGrid } from './components/dashboard/QuickAppsGrid';
 import { ChemistryStatsWidget } from './components/dashboard/ChemistryStatsWidget';
 import { LabSheetModal } from './features/home/LabSheetModal';
 import { ModulesPage } from './features/modules/ModulesPage';
 import { SoalLatihanPage } from './features/modules/SoalLatihanPage';
+import { ModulAjarModal } from './features/home/ModulAjarModal';
+import { HelpModal } from './components/help/HelpModal';
+import { AskTeacherView } from './features/teacher/AskTeacherView';
+import { ReferenceCenterView } from './features/reference/ReferenceCenterView';
+import { LearningHistoryView } from './features/history/LearningHistoryView';
+import { VirtualLabModal } from './features/virtualLab/VirtualLabModal';
 import { LoginScreen } from './components/auth/LoginScreen';
 import { TeacherDashboard } from './features/teacher/TeacherDashboard';
 import type { UserProfile, StudentRecord } from './utils/studentRecords';
@@ -59,6 +66,15 @@ function App() {
   // State modal lembar kerja laboratorium Modul 1
   const [isLabSheetOpen, setIsLabSheetOpen] = useState<boolean>(false);
   const [selectedSubtopicId, setSelectedSubtopicId] = useState<string>('1.1');
+
+  // State modal Modul Ajar 5E (tombol "Buka Lembar Modul" di Target Modul 1)
+  const [isModulAjarOpen, setIsModulAjarOpen] = useState<boolean>(false);
+
+  // State modal Lab Virtual Interaktif (Media Bantu Siswa Memahami Materi)
+  const [isVirtualLabOpen, setIsVirtualLabOpen] = useState<boolean>(false);
+
+  // State modal Tanya Guru / Kontak Tim Pendiri (dari commit c858d67)
+  const [isContactModalOpen, setIsContactModalOpen] = useState<boolean>(false);
 
   // State notifikasi toast melayang
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -151,6 +167,30 @@ function App() {
   };
 
   /**
+   * Handler saat profil siswa / guru diperbarui (nama, kelas, foto profil)
+   */
+  const handleUpdateProfile = (updated: UserProfile) => {
+    const oldName = userProfile?.name || updated.name;
+    setUserProfile(updated);
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(updated));
+      }
+    } catch (err) {
+      console.warn('Gagal menyimpan profil terupdate:', err);
+    }
+
+    if (updated.role === 'student') {
+      const newRecords = studentRecordStore.updateProfileInfo(oldName, {
+        name: updated.name,
+        className: updated.className,
+      });
+      setStudents(newRecords);
+    }
+    triggerToast(`Profil ${updated.name} berhasil diperbarui!`);
+  };
+
+  /**
    * Handler saat siswa memperoleh skor baru di LabSheetModal
    */
   const handleStudentScoreUpdate = (score: number, maxScore: number) => {
@@ -189,7 +229,7 @@ function App() {
     if (isFirebaseConfigured) {
       firebaseService.saveQuestionsToCloud(defaultList);
     }
-    triggerToast('Bank soal dikembalikan ke 4 soal standar Kurikulum Merdeka.');
+    triggerToast('Bank soal dikembalikan ke daftar soal standar Kurikulum Merdeka.');
   };
 
   /**
@@ -197,7 +237,7 @@ function App() {
    */
   const handleSyncCloud = async () => {
     if (!isFirebaseConfigured) {
-      triggerToast('Firebase belum terhubung. Periksa konfigurasi di .env.local.');
+      triggerToast('⚠️ Firebase belum terhubung. Periksa konfigurasi di .env.local.');
       return;
     }
     triggerToast('Menghubungkan ke Cloud Firestore...');
@@ -206,9 +246,15 @@ function App() {
       setStudents(cloudStudents);
       const cloudQuestions = await firebaseService.fetchQuestionsFromCloud();
       setQuestions(cloudQuestions);
-      triggerToast('Sinkronisasi Cloud Firestore berhasil!');
+      // S2-03-06: Periksa apakah data benar-benar dari cloud atau dari fallback lokal
+      const isOnline = typeof navigator !== 'undefined' && navigator.onLine;
+      if (isOnline) {
+        triggerToast('✅ Sinkronisasi Cloud Firestore berhasil!');
+      } else {
+        triggerToast('📴 Mode Offline: Menggunakan data lokal (Firestore tidak terhubung). Hubungkan internet untuk sinkronisasi.');
+      }
     } catch {
-      triggerToast('Gagal menyinkronkan data dari Cloud Firestore.');
+      triggerToast('❌ Gagal menyinkronkan data dari Cloud Firestore. Data lokal tetap digunakan.');
     }
   };
 
@@ -276,10 +322,15 @@ function App() {
             setTeacherViewMode('dashboard');
             return;
           }
-          setActiveTab(tabId);
           if (tabId === 'help') {
-            handleOpenStudySheet('1.1');
+            setIsContactModalOpen(true);
+            return;
           }
+          if (tabId === 'modules') {
+            handleOpenStudySheet('1.1');
+            return;
+          }
+          setActiveTab(tabId);
         }}
         onLogout={handleLogout}
         isTeacher={userProfile.role === 'teacher'}
@@ -297,42 +348,64 @@ function App() {
           onOpenTeacherDashboard={
             userProfile.role === 'teacher' ? () => setTeacherViewMode('dashboard') : undefined
           }
+          onOpenTeacher={() => setActiveTab('discuss')}
+          isTeacherActive={activeTab === 'discuss'}
+          onOpenHelp={() => setIsContactModalOpen(true)}
+          onUpdateProfile={handleUpdateProfile}
         />
 
         {/* ============================================================
-            HALAMAN MODUL BELAJAR — Tab "modules"
+            TAMPILAN BERDASARKAN TAB AKTIF
         ============================================================ */}
-        {activeTab === 'modules' && (
+        {activeTab === 'modules' ? (
           <ModulesPage
             onOpenStudySheet={handleOpenStudySheet}
             onLockedClick={(title) =>
               triggerToast(`${title} belum tersedia — Selesaikan Bab 1 terlebih dahulu sesuai PRD.`)
             }
           />
-        )}
-
-        {/* ============================================================
-            HALAMAN SOAL LATIHAN — Tab "discuss" (Tanya Konsep)
-        ============================================================ */}
-        {activeTab === 'discuss' && (
+        ) : activeTab === 'quiz' ? (
           <SoalLatihanPage />
-        )}
-
-        {/* ============================================================
-            BERANDA UTAMA — Tab "home", "help", "history"
-        ============================================================ */}
-        {(activeTab === 'home' || activeTab === 'help' || activeTab === 'history') && (
+        ) : activeTab === 'discuss' ? (
+          <AskTeacherView
+            studentProfile={userProfile}
+            onBackToHome={() => setActiveTab('home')}
+            onOpenHelp={() => setIsContactModalOpen(true)}
+            onOpenTeacherDashboard={
+              userProfile.role === 'teacher' ? () => setTeacherViewMode('dashboard') : undefined
+            }
+          />
+        ) : activeTab === 'reference' ? (
+          <ReferenceCenterView
+            onOpenStudySheet={(subId) => handleOpenStudySheet(subId)}
+            onOpenVirtualLab={() => setIsVirtualLabOpen(true)}
+          />
+        ) : activeTab === 'history' ? (
+          <LearningHistoryView
+            userProfile={userProfile}
+            questions={questions}
+            onOpenStudySheet={(subId) => handleOpenStudySheet(subId)}
+            onOpenVirtualLab={() => setIsVirtualLabOpen(true)}
+          />
+        ) : (
           <>
             {/* Banner Sambutan Personalisasi */}
             <WelcomeBanner
               studentName={userProfile.name}
-              onStartLearning={() => handleOpenStudySheet('1.1')}
+              onStartLearning={() => setIsModulAjarOpen(true)}
+              onOpenVirtualLab={() => setIsVirtualLabOpen(true)}
             />
 
             {/* 4 Kartu Bagian Belajar Utama */}
             <LearningCardsRow
               onSelectSubtopic={(subId) => handleOpenStudySheet(subId)}
               onSeeAll={() => handleOpenStudySheet('1.1')}
+              totalQuestions={questions.length}
+            />
+
+            {/* BAHAN ANIMASI BELAJAR INTERAKTIF DI BERANDA */}
+            <HomeElectrolysisSimulation
+              onOpenFullLab={() => setIsVirtualLabOpen(true)}
             />
 
             {/* Baris Bawah: Modul Lanjutan & Statistik Kimia */}
@@ -342,6 +415,7 @@ function App() {
                 onLockedClick={(title) =>
                   triggerToast(`${title} berstatus BELUM TERSEDIA — Selesaikan Bab 1 terlebih dahulu sesuai PRD.`)
                 }
+                onOpenVirtualLab={() => setIsVirtualLabOpen(true)}
               />
               <ChemistryStatsWidget />
             </div>
@@ -359,7 +433,27 @@ function App() {
         />
       )}
 
-      {/* 4. Notifikasi Toast */}
+      {/* 3b. Modul Ajar 5E — dibuka dari tombol "Buka Lembar Modul" di Target Modul 1 */}
+      {isModulAjarOpen && (
+        <ModulAjarModal onClose={() => setIsModulAjarOpen(false)} />
+      )}
+
+      {/* 4. Lab Virtual Sel Elektrolisis (Media Bantu Praktikum & Pemahaman Reaksi Redoks) */}
+      <VirtualLabModal
+        isOpen={isVirtualLabOpen}
+        onClose={() => setIsVirtualLabOpen(false)}
+      />
+
+      {/* 5. Modal Tanya Guru / Kontak Tim Pendiri (dari commit c858d67) */}
+      <HelpModal
+        isOpen={isContactModalOpen}
+        onClose={() => setIsContactModalOpen(false)}
+        onOpenTeacherView={
+          userProfile.role === 'teacher' ? () => setTeacherViewMode('dashboard') : undefined
+        }
+      />
+
+      {/* 6. Notifikasi Toast */}
       {toastMessage && (
         <div className="dash-toast" role="alert">
           <Lock size={16} className="dash-toast-icon" />

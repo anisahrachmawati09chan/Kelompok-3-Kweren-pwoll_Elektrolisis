@@ -1,0 +1,768 @@
+/* ==========================================================================
+   ChemVerse - Infographic Learning Modules (1.1, 1.2, 1.3)
+   Matches official reference infographics with modern, responsive styling
+   ========================================================================== */
+
+.info-sheet-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  color: #1e1b4b;
+  font-family: inherit;
+}
+
+/* Header Banner */
+.info-sheet-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.info-module-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  align-self: flex-start;
+  padding: 0.35rem 0.85rem;
+  background-color: #3b0764;
+  color: #f3e8ff;
+  border-radius: 9999px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.info-header-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.info-title-left {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.info-title-icon-bubble {
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.info-title-icon-bubble.purple {
+  background-color: #ede9fe;
+  color: #6d28d9;
+}
+
+.info-title-icon-bubble.yellow {
+  background-color: #fef3c7;
+  color: #b45309;
+}
+
+.info-title-icon-bubble.cyan {
+  background-color: #e0f2fe;
+  color: #0369a1;
+}
+
+.info-main-title {
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: #1e1b4b;
+  margin: 0;
+  line-height: 1.2;
+}
+
+.info-main-subtitle {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #64748b;
+  margin: 0.25rem 0 0 0;
+}
+
+.info-header-illustration {
+  flex-shrink: 0;
+}
+
+.info-purple-divider {
+  height: 4px;
+  width: 100%;
+  background: linear-gradient(90deg, #7c3aed, #a855f7);
+  border-radius: 9999px;
+  margin-top: 0.25rem;
+}
+
+/* Tujuan Pembelajaran Card */
+.info-objective-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.25rem;
+  background-color: #f8fafc;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 20px;
+  padding: 1.15rem 1.35rem;
+}
+
+.info-objective-icon-sq {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.info-objective-icon-sq.purple {
+  background-color: #ede9fe;
+  color: #6d28d9;
+}
+
+.info-objective-icon-sq.orange {
+  background-color: #ffedd5;
+  color: #ea580c;
+}
+
+.info-objective-icon-sq.green {
+  background-color: #dcfce7;
+  color: #16a34a;
+}
+
+.info-objective-body {
+  flex: 1;
+}
+
+.info-objective-title {
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: #1e1b4b;
+  margin: 0 0 0.5rem 0;
+}
+
+.info-objective-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.info-objective-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.925rem;
+  color: #334155;
+  font-weight: 500;
+}
+
+.info-objective-check {
+  color: #7c3aed;
+  flex-shrink: 0;
+}
+
+/* Two Column Layout */
+.info-two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+}
+
+@media (max-width: 820px) {
+  .info-two-col {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Standard Section Cards */
+.info-card {
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 20px;
+  padding: 1.25rem 1.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
+}
+
+.info-card-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.info-card-icon-sq {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.info-card-icon-sq.purple {
+  background-color: #f3e8ff;
+  color: #7e22ce;
+}
+
+.info-card-icon-sq.amber {
+  background-color: #fef3c7;
+  color: #d97706;
+}
+
+.info-card-icon-sq.green {
+  background-color: #dcfce7;
+  color: #15803d;
+}
+
+.info-card-icon-sq.cyan {
+  background-color: #e0f2fe;
+  color: #0284c7;
+}
+
+.info-card-title {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #1e1b4b;
+  margin: 0;
+}
+
+.info-card-p {
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: #334155;
+  margin: 0;
+}
+
+.highlight-yellow {
+  background-color: #fef08a;
+  padding: 0.15rem 0.4rem;
+  border-radius: 6px;
+  font-weight: 700;
+  color: #713f12;
+}
+
+/* Sub Concept Boxes (Oksidasi / Reduksi) */
+.info-subconcept-box {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.85rem 1rem;
+  border-radius: 14px;
+}
+
+.info-subconcept-box.orange {
+  background-color: #fff7ed;
+  border: 1px solid #ffedd5;
+  color: #9a3412;
+}
+
+.info-subconcept-box.cyan {
+  background-color: #ecfeff;
+  border: 1px solid #cffafe;
+  color: #0e7490;
+}
+
+.subconcept-icon-wrap {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background-color: #ffffff;
+}
+
+.info-subconcept-box.orange .subconcept-icon-wrap {
+  color: #ea580c;
+  box-shadow: 0 1px 3px rgba(234, 88, 12, 0.15);
+}
+
+.info-subconcept-box.cyan .subconcept-icon-wrap {
+  color: #0891b2;
+  box-shadow: 0 1px 3px rgba(8, 145, 178, 0.15);
+}
+
+.subconcept-text {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* Bullet list */
+.info-bullet-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.info-bullet-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  font-size: 0.875rem;
+  color: #334155;
+  line-height: 1.5;
+}
+
+.info-bullet-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background-color: #7c3aed;
+  margin-top: 0.45rem;
+  flex-shrink: 0;
+}
+
+/* Reaksi Cards (1.1) */
+.reaction-row-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 12px;
+  background-color: #f1f5f9;
+}
+
+.reaction-row-card.blue-tint {
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.reaction-label-area {
+  display: flex;
+  flex-direction: column;
+}
+
+.reaction-label-bold {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #1e1b4b;
+}
+
+.reaction-label-sub {
+  font-size: 0.75rem;
+  color: #64748b;
+}
+
+.reaction-equation-pill {
+  padding: 0.45rem 1rem;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #0f172a;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.reaction-overall-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.75rem 1rem;
+  border-radius: 14px;
+  background-color: #fefce8;
+  border: 1px solid #fef08a;
+}
+
+.reaction-overall-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #854d0e;
+}
+
+.reaction-overall-pill {
+  padding: 0.5rem 1rem;
+  background: #fef08a;
+  border-radius: 10px;
+  text-align: center;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 1rem;
+  font-weight: 800;
+  color: #713f12;
+}
+
+/* Life Examples (1.1) */
+.life-example-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: 14px;
+  background-color: #f8fafc;
+  border: 1px solid #f1f5f9;
+}
+
+.life-example-icon-box {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.03);
+}
+
+.life-example-body h5 {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #1e1b4b;
+  margin: 0 0 0.2rem 0;
+}
+
+.life-example-body p {
+  font-size: 0.8125rem;
+  color: #475569;
+  line-height: 1.45;
+  margin: 0;
+}
+
+/* Latihan Singkat Card */
+.info-exercise-card {
+  background-color: #f5f3ff;
+  border: 1.5px solid #ddd6fe;
+  border-radius: 20px;
+  padding: 1.25rem 1.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.exercise-item-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+}
+
+.exercise-num-badge {
+  width: 26px;
+  height: 26px;
+  border-radius: 9999px;
+  background-color: #6d28d9;
+  color: #ffffff;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 0.1rem;
+}
+
+.exercise-text {
+  font-size: 0.9rem;
+  color: #334155;
+  line-height: 1.5;
+  font-weight: 500;
+}
+
+/* Table Comparison (1.2) */
+.volta-table-container {
+  overflow-x: auto;
+  border-radius: 16px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+}
+
+.volta-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.875rem;
+}
+
+.volta-table th {
+  padding: 0.85rem 1rem;
+  font-weight: 800;
+  background-color: #f1f5f9;
+  color: #1e1b4b;
+  border-bottom: 2px solid #cbd5e1;
+}
+
+.volta-table th.th-volta {
+  background-color: #ede9fe;
+  color: #5b21b6;
+}
+
+.volta-table th.th-elektro {
+  background-color: #f3e8ff;
+  color: #7e22ce;
+}
+
+.volta-table td {
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid #e2e8f0;
+  color: #334155;
+  vertical-align: top;
+  line-height: 1.45;
+}
+
+.volta-table tr:last-child td {
+  border-bottom: none;
+}
+
+.volta-table tr:hover td {
+  background-color: #f8fafc;
+}
+
+.td-aspect {
+  font-weight: 700;
+  color: #1e1b4b;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Side by Side Diagrams (1.2) */
+.comparison-diagrams-grid {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 1rem;
+  align-items: center;
+}
+
+@media (max-width: 860px) {
+  .comparison-diagrams-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.diagram-cell-card {
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 18px;
+  padding: 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+}
+
+.diagram-header-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 10px;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.diagram-header-badge.volta {
+  background-color: #6366f1;
+}
+
+.diagram-header-badge.elektro {
+  background-color: #7c3aed;
+}
+
+.diagram-illustration-area {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 0.5rem 0;
+  min-height: 130px;
+}
+
+.diagram-caption-box {
+  background-color: #f1f5f9;
+  border-radius: 10px;
+  padding: 0.55rem 0.85rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #475569;
+  text-align: center;
+}
+
+.mnemonic-center-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background-color: #fffbeb;
+  border: 1.5px solid #fde68a;
+  border-radius: 16px;
+  padding: 1rem 1.25rem;
+  text-align: center;
+  box-shadow: 0 2px 6px rgba(245, 158, 11, 0.1);
+}
+
+.mnemonic-lightbulb {
+  color: #f59e0b;
+  margin-bottom: 0.25rem;
+}
+
+.mnemonic-center-box strong {
+  font-size: 0.85rem;
+  color: #92400e;
+}
+
+.mnemonic-center-box .mnemonic-big {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #78350f;
+  margin-top: 0.25rem;
+  line-height: 1.3;
+}
+
+/* Application Two Cards (1.2) */
+.application-two-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+@media (max-width: 700px) {
+  .application-two-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.application-subcard {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 1rem;
+}
+
+/* Components of Electrolytic Cell (1.3) */
+.components-spec-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.component-item-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: 14px;
+  background-color: #f8fafc;
+  border: 1px solid #f1f5f9;
+}
+
+.component-item-icon-sq {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.component-item-icon-sq.purple {
+  background-color: #ede9fe;
+  color: #6d28d9;
+}
+
+.component-item-icon-sq.red {
+  background-color: #ffe4e6;
+  color: #e11d48;
+}
+
+.component-item-icon-sq.blue {
+  background-color: #e0f2fe;
+  color: #0284c7;
+}
+
+.component-item-icon-sq.cyan {
+  background-color: #ccfbf1;
+  color: #0f766e;
+}
+
+.component-item-icon-sq.yellow {
+  background-color: #fef3c7;
+  color: #d97706;
+}
+
+.component-item-text h5 {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #1e1b4b;
+  margin: 0 0 0.2rem 0;
+}
+
+.component-item-text p {
+  font-size: 0.8125rem;
+  color: #475569;
+  line-height: 1.45;
+  margin: 0;
+}
+
+/* Bottom Navigation Controls */
+.info-footer-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 1rem;
+  padding-top: 1.25rem;
+  border-top: 1.5px solid #e2e8f0;
+}
+
+.info-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 1.25rem;
+  border-radius: 12px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: none;
+}
+
+.info-nav-btn.secondary {
+  background-color: #f1f5f9;
+  color: #334155;
+}
+
+.info-nav-btn.secondary:hover {
+  background-color: #e2e8f0;
+}
+
+.info-nav-btn.primary {
+  background-color: #272365;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(39, 35, 101, 0.25);
+}
+
+.info-nav-btn.primary:hover {
+  background-color: #3730a3;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(39, 35, 101, 0.35);
+}
+
+.info-page-indicator {
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  background-color: #6d28d9;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.875rem;
+  font-weight: 800;
+}

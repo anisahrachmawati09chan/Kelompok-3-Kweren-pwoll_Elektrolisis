@@ -1,9 +1,11 @@
 import React from 'react';
-import { Zap, Scale, FlaskConical, CheckSquare, Sparkles } from 'lucide-react';
+import { Zap, Scale, FlaskConical, CheckSquare, Sparkles, BookOpen } from 'lucide-react';
+import { DEFAULT_QUESTIONS } from '../../data/questionsData';
 
 interface LearningCardsRowProps {
   onSelectSubtopic: (subtopicId: string) => void;
   onSeeAll: () => void;
+  totalQuestions?: number;
 }
 
 /**
@@ -17,6 +19,7 @@ interface LearningCardsRowProps {
 export const LearningCardsRow: React.FC<LearningCardsRowProps> = ({
   onSelectSubtopic,
   onSeeAll,
+  totalQuestions = DEFAULT_QUESTIONS.length,
 }) => {
   const cards = [
     {
@@ -52,12 +55,12 @@ export const LearningCardsRow: React.FC<LearningCardsRowProps> = ({
     {
       id: '1.4',
       title: '1.4 Cek Pemahaman',
-      category: '4 Soal Evaluasi & Analisis Reaksi',
+      category: `${totalQuestions} Soal Evaluasi & Analisis Reaksi`,
       theme: 'theme-rose',
       fillClass: 'fill-rose',
       icon: CheckSquare,
       progressPercent: 100,
-      metricLabel: '4 Soal Siap',
+      metricLabel: `${totalQuestions} Soal Siap`,
     },
     {
       id: '1.5',
@@ -123,10 +126,30 @@ export const LearningCardsRow: React.FC<LearningCardsRowProps> = ({
                     style={{ width: `${card.progressPercent}%` }}
                   />
                 </div>
-                <div className="card-footer-metric">
-                  {card.metricLabel}
-                </div>
               </div>
+
+              {/* Tombol Aksi Langsung Sesuai Referensi Gambar 1 */}
+              <button
+                type="button"
+                className="card-action-btn"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onSelectSubtopic(card.id);
+                }}
+                title={card.id === '1.4' ? 'Mulai Kuis Cek Pemahaman' : `Buka Pelajari Materi ${card.title}`}
+              >
+                {card.id === '1.4' ? (
+                  <>
+                    <CheckSquare size={14} />
+                    <span>Mulai Kuis &rarr;</span>
+                  </>
+                ) : (
+                  <>
+                    <BookOpen size={14} />
+                    <span>Pelajari Materi &rarr;</span>
+                  </>
+                )}
+              </button>
             </div>
           );
         })}

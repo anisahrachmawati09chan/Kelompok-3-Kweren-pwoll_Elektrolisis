@@ -1,5 +1,5 @@
 import React from 'react';
-import { Home, LayoutGrid, MessageSquare, Clock, HelpCircle, LogOut, FlaskConical, BookOpen } from 'lucide-react';
+import { Home, LayoutGrid, MessageSquare, Clock, HelpCircle, LogOut, FlaskConical, BookOpen, CheckSquare } from 'lucide-react';
 
 interface SidebarProps {
   activeTab: string;
@@ -23,11 +23,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
   isTeacher = false,
 }) => {
   const baseNavItems = [
-    { id: 'home', label: 'Beranda Utama', icon: Home },
-    { id: 'modules', label: 'Modul Belajar', icon: LayoutGrid },
-    { id: 'discuss', label: 'Soal Latihan', icon: MessageSquare },
-    { id: 'history', label: 'Riwayat & Progres', icon: Clock },
-    { id: 'help', label: 'Panduan PRD', icon: HelpCircle },
+    { id: 'home', label: 'Dashboard — Seluruh kegiatan pembelajaran elektrolisis.', icon: Home },
+    { id: 'modules', label: 'Modul Belajar (Bab 1–5)', icon: BookOpen },
+    { id: 'quiz', label: 'Bank Soal & Latihan Ujian', icon: CheckSquare },
+    { id: 'reference', label: 'Pusat Referensi — Glosarium, rangkuman materi, kumpulan rumus, dan daftar pustaka.', icon: LayoutGrid },
+    { id: 'discuss', label: 'Forum Diskusi — Diskusi dan tanya jawab pembelajaran.', icon: MessageSquare, hasDot: true },
+    { id: 'history', label: 'Riwayat Belajar — Riwayat aktivitas, nilai evaluasi, dan progres belajar.', icon: Clock },
+    { id: 'help', label: 'Pusat Bantuan & Tim Pendiri', icon: HelpCircle },
   ];
 
   const navItems = isTeacher
@@ -67,6 +69,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   aria-label={item.label}
                 >
                   <Icon size={20} />
+                  {item.hasDot && <span className="sidebar-teacher-dot" />}
                 </button>
               </li>
             );

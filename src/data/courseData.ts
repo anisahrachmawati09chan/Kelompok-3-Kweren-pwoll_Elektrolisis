@@ -72,8 +72,8 @@ export const CHAPTERS_DATA: Chapter[] = [
         id: '1.4',
         title: '1.4 Cek Pemahaman & Latihan Soal',
         type: 'quiz',
-        duration: '15 menit',
-        description: '4 Soal Latihan: Elektrolisis KNO₃, NaCl (STP & Faraday), CuSO₄ vs AgI, dan Pemurnian Tembaga.',
+        duration: '25 menit',
+        description: '22 Soal Latihan: Reaksi Katode & Anode, Hukum Faraday, HOTS, PG Kompleks, dan Menjodohkan.',
         keyFormula: 'Q = I × t = n(e⁻) × F | F = 96.500 C/mol',
       },
       {

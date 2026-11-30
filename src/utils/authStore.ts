@@ -21,6 +21,16 @@ const STORAGE_KEY_AUTH = 'chemverse_auth_accounts_v1';
 
 const INITIAL_ACCOUNTS: RegisteredAccount[] = [
   {
+    id: 'user-std-0',
+    role: 'student',
+    name: 'Anisah Rachmawati',
+    username: 'anisah',
+    email: 'anisah@chemverse.edu',
+    password: '123',
+    className: 'Kelas 12 IPA 1',
+    registeredAt: '2026-11-01 08:00',
+  },
+  {
     id: 'user-std-1',
     role: 'student',
     name: 'Elsa Rasengraffe',
@@ -70,13 +80,16 @@ export const authStore = {
     return INITIAL_ACCOUNTS;
   },
 
-  saveAccounts(accounts: RegisteredAccount[]): void {
+  saveAccounts(accounts: RegisteredAccount[]): boolean {
     try {
       if (typeof window !== 'undefined' && window.localStorage) {
         localStorage.setItem(STORAGE_KEY_AUTH, JSON.stringify(accounts));
+        return true;
       }
+      return false;
     } catch (err) {
       console.warn('Gagal menyimpan akun terdaftar:', err);
+      return false;
     }
   },
 
@@ -133,7 +146,14 @@ export const authStore = {
     };
 
     accounts.push(newAccount);
-    this.saveAccounts(accounts);
+    const saved = this.saveAccounts(accounts);
+
+    if (!saved) {
+      return {
+        success: false,
+        message: 'Gagal menyimpan data akun ke penyimpanan browser. Periksa apakah penyimpanan lokal diizinkan.',
+      };
+    }
 
     return {
       success: true,

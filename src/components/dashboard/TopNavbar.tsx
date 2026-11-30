@@ -1,6 +1,20 @@
 import React, { useState } from 'react';
-import { Search, Bell, ChevronDown, User, LogOut, BookOpen } from 'lucide-react';
+import {
+  Search,
+  Bell,
+  ChevronDown,
+  User,
+  LogOut,
+  BookOpen,
+  MessageSquare,
+  HelpCircle,
+  Edit3,
+  Camera,
+  Trophy,
+} from 'lucide-react';
 import type { UserProfile } from '../../utils/studentRecords';
+import { studentRecordStore } from '../../utils/studentRecords';
+import { ProfileModal } from '../profile/ProfileModal';
 
 interface TopNavbarProps {
   searchQuery: string;
@@ -9,11 +23,15 @@ interface TopNavbarProps {
   userProfile: UserProfile;
   onLogout?: () => void;
   onOpenTeacherDashboard?: () => void;
+  onOpenTeacher?: () => void;
+  isTeacherActive?: boolean;
+  onOpenHelp?: () => void;
+  onUpdateProfile?: (updated: UserProfile) => void;
 }
 
 /**
- * TopNavbar bergaya pill rounded seperti gambar referensi.
- * Menampilkan pencarian konsep kimia, notifikasi materi, dan profil pengguna (Siswa atau Guru).
+ * TopNavbar bergaya pill rounded seperti gambar referensi (Image 1 & Image 2).
+ * Menampilkan pencarian konsep kimia, shortcut Tanya Guru, Panel Guru, Bantuan, notifikasi, dan profil pengguna.
  */
 export const TopNavbar: React.FC<TopNavbarProps> = ({
   searchQuery,
@@ -22,8 +40,14 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
   userProfile,
   onLogout,
   onOpenTeacherDashboard,
+  onOpenTeacher,
+  isTeacherActive = false,
+  onOpenHelp,
+  onUpdateProfile,
 }) => {
   const [isDropdownOpen, setIsDropdownOpen] = useState<boolean>(false);
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState<boolean>(false);
+  const [profileModalTab, setProfileModalTab] = useState<'edit' | 'avatar' | 'score'>('edit');
 
   // Inisial avatar
   const getInitials = (fullName: string): string => {
@@ -37,8 +61,16 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
   const isTeacher = userProfile.role === 'teacher';
   const roleSubtitle = isTeacher ? userProfile.title : userProfile.className;
 
+  // Skor Siswa untuk ditampilkan di dropdown
+  const studentRecord = studentRecordStore.getStudentRecord(userProfile.name);
+  const currentScore = studentRecord ? studentRecord.score : 0;
+  const maxScore = studentRecord ? studentRecord.maxScore : 4;
+  const scorePercent = Math.round((currentScore / (maxScore || 1)) * 100);
+  const isCompleted = studentRecord ? studentRecord.status === 'Selesai Latihan' : currentScore >= maxScore;
+
   return (
-    <header className="dashboard-topbar">
+    <>
+      <header className="dashboard-topbar">
       {/* Search Bar Pill */}
       <div className="search-box-pill">
         <Search size={18} className="search-icon" />
@@ -51,8 +83,22 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
         />
       </div>
 
-      {/* Sisi Kanan: Tombol Guru (Jika Guru), Notifikasi & Profil */}
+      {/* Sisi Kanan: Tanya Guru, Panel Guru (Jika Guru), Bantuan, Notifikasi & Profil */}
       <div className="topbar-right">
+        {/* Tombol Tanya Guru */}
+        {onOpenTeacher && (
+          <button
+            type="button"
+            className={`topbar-teacher-pill-btn ${isTeacherActive ? 'active' : ''}`}
+            onClick={onOpenTeacher}
+            title="Tanya dengan Guru & Ruang Diskusi Terbimbing"
+          >
+            <MessageSquare size={16} />
+            <span>Tanya Guru</span>
+            <span className="teacher-btn-dot" />
+          </button>
+        )}
+
         {/* Shortcut Dashboard Guru jika pengguna adalah Guru */}
         {isTeacher && onOpenTeacherDashboard && (
           <button
@@ -63,6 +109,19 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
           >
             <BookOpen size={15} />
             <span>Panel Guru</span>
+          </button>
+        )}
+
+        {/* Tombol Pusat Bantuan & Tim Pendiri */}
+        {onOpenHelp && (
+          <button
+            type="button"
+            className="notification-pill-btn"
+            title="Pusat Bantuan & Kontak Tim Pendiri"
+            aria-label="Pusat Bantuan"
+            onClick={onOpenHelp}
+          >
+            <HelpCircle size={18} />
           </button>
         )}
 
@@ -131,11 +190,86 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                     <span>{initials}</span>
                   )}
                 </div>
-                <div>
-                  <strong>{userProfile.name}</strong>
+                <div style={{ overflow: 'hidden' }}>
+                  <strong style={{ textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
+                    {userProfile.name}
+                  </strong>
                   <span>{roleSubtitle}</span>
                 </div>
               </div>
+
+              {/* Ringkasan Skor Pengerjaan Soal (Bisa Diklik) */}
+              {!isTeacher && (
+                <div
+                  className="dropdown-score-card"
+                  onClick={() => {
+                    setIsDropdownOpen(false);
+                    setProfileModalTab('score');
+                    setIsProfileModalOpen(true);
+                  }}
+                  role="button"
+                  tabIndex={0}
+                  title="Klik untuk melihat rincian skor pengerjaan soal"
+                >
+                  <div className="dropdown-score-left">
+                    <Trophy size={18} color="#d97706" />
+                    <div>
+                      <span className="dropdown-score-title">
+                        Skor: {currentScore} / {maxScore} Soal
+                      </span>
+                      <span className="dropdown-score-sub">{scorePercent}% Ketuntasan</span>
+                    </div>
+                  </div>
+                  <span className="dropdown-score-badge">
+                    {isCompleted ? '✓ Tuntas' : 'Belajar'}
+                  </span>
+                </div>
+              )}
+
+              <hr className="dropdown-divider" />
+
+              {/* Tombol Edit Profil */}
+              <button
+                type="button"
+                className="dropdown-menu-item"
+                onClick={() => {
+                  setIsDropdownOpen(false);
+                  setProfileModalTab('edit');
+                  setIsProfileModalOpen(true);
+                }}
+              >
+                <Edit3 size={16} />
+                <span>Edit Profil</span>
+              </button>
+
+              {/* Tombol Ganti Foto Profil */}
+              <button
+                type="button"
+                className="dropdown-menu-item"
+                onClick={() => {
+                  setIsDropdownOpen(false);
+                  setProfileModalTab('avatar');
+                  setIsProfileModalOpen(true);
+                }}
+              >
+                <Camera size={16} />
+                <span>Ganti Foto Profil</span>
+              </button>
+
+              {/* Tombol Skor Pengerjaan Soal */}
+              <button
+                type="button"
+                className="dropdown-menu-item"
+                onClick={() => {
+                  setIsDropdownOpen(false);
+                  setProfileModalTab('score');
+                  setIsProfileModalOpen(true);
+                }}
+              >
+                <Trophy size={16} />
+                <span>Skor Pengerjaan Soal</span>
+              </button>
+
               <hr className="dropdown-divider" />
 
               {isTeacher && onOpenTeacherDashboard && (
@@ -152,6 +286,20 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                 </button>
               )}
 
+              {onOpenTeacher && (
+                <button
+                  type="button"
+                  className="dropdown-menu-item"
+                  onClick={() => {
+                    setIsDropdownOpen(false);
+                    onOpenTeacher();
+                  }}
+                >
+                  <MessageSquare size={16} />
+                  <span>Tanya Guru & Ruang Diskusi</span>
+                </button>
+              )}
+
               <button
                 type="button"
                 className="dropdown-menu-item"
@@ -163,6 +311,20 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                 <User size={16} />
                 <span>Buka Lembar Kerja Belajar</span>
               </button>
+
+              {onOpenHelp && (
+                <button
+                  type="button"
+                  className="dropdown-menu-item"
+                  onClick={() => {
+                    setIsDropdownOpen(false);
+                    onOpenHelp();
+                  }}
+                >
+                  <HelpCircle size={16} />
+                  <span>Pusat Bantuan & Kontak Pendiri</span>
+                </button>
+              )}
 
               {onLogout && (
                 <button
@@ -182,5 +344,21 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
         </div>
       </div>
     </header>
+
+    {/* Modal Lengkap: Edit Profil, Ganti Foto (Ambil Foto/Kamera/Avatar), & Skor Pengerjaan Soal */}
+    {isProfileModalOpen && (
+      <ProfileModal
+        key={`${userProfile.name}-${userProfile.avatar || ''}-${profileModalTab}`}
+        isOpen={isProfileModalOpen}
+        onClose={() => setIsProfileModalOpen(false)}
+        userProfile={userProfile}
+        onUpdateProfile={(updated) => {
+          onUpdateProfile?.(updated);
+        }}
+        initialTab={profileModalTab}
+        onOpenQuizSheet={onOpenStudySheet}
+      />
+    )}
+  </>
   );
 };

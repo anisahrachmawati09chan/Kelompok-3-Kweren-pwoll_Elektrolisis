@@ -9,13 +9,15 @@ import {
   orderBy,
 } from 'firebase/firestore';
 import { db, isFirebaseConfigured } from '../config/firebase';
-import type { StudentRecord } from '../utils/studentRecords';
+import type { StudentRecord, UserProfile } from '../utils/studentRecords';
 import { studentRecordStore } from '../utils/studentRecords';
 import type { QuizQuestion } from '../data/questionsData';
-import { questionStore } from '../data/questionsData';
+import { DEFAULT_QUESTIONS, questionStore } from '../data/questionsData';
 
+const COLLECTION_USERS = 'chemverse_users';
 const COLLECTION_STUDENTS = 'chemverse_students';
 const COLLECTION_QUESTIONS = 'chemverse_questions';
+const CURRENT_QUESTIONS_BANK_VERSION = 3;
 
 /**
  * Layanan Sinkronisasi Cloud Firebase Firestore untuk ChemVerse
@@ -23,6 +25,71 @@ const COLLECTION_QUESTIONS = 'chemverse_questions';
  * sehingga aplikasi tidak akan macet atau blank jika koneksi internet terputus.
  */
 export const firebaseService = {
+  /**
+   * Menyimpan atau memperbarui profil pengguna di Cloud Firestore (chemverse_users)
+   */
+  async saveUserProfile(uid: string, profile: UserProfile): Promise<boolean> {
+    if (!db || !isFirebaseConfigured) return false;
+    try {
+      const userRef = doc(db, COLLECTION_USERS, uid);
+      await setDoc(
+        userRef,
+        {
+          uid,
+          role: profile.role,
+          name: profile.name,
+          email: profile.email || '',
+          avatar: profile.avatar || '',
+          ...(profile.role === 'student'
+            ? { className: profile.className }
+            : { title: profile.title }),
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
+      console.log(`☁️ Profil user "${profile.name}" tersimpan di Cloud Firestore.`);
+      return true;
+    } catch (err) {
+      console.warn('⚠️ Gagal menyimpan profil ke Firestore:', err);
+      return false;
+    }
+  },
+
+  /**
+   * Mengambil profil pengguna dari Cloud Firestore berdasarkan UID
+   */
+  async getUserProfile(uid: string): Promise<UserProfile | null> {
+    if (!db || !isFirebaseConfigured) return null;
+    try {
+      const userRef = doc(db, COLLECTION_USERS, uid);
+      const snap = await getDoc(userRef);
+      if (snap.exists()) {
+        const data = snap.data();
+        if (data.role === 'teacher') {
+          return {
+            role: 'teacher',
+            name: data.name || 'Guru Kimia',
+            title: data.title || 'Guru Kimia SMA Kelas 12',
+            email: data.email || undefined,
+            avatar: data.avatar || undefined,
+          };
+        } else {
+          return {
+            role: 'student',
+            name: data.name || 'Siswa',
+            className: data.className || 'Kelas 12 IPA 1',
+            email: data.email || undefined,
+            avatar: data.avatar || undefined,
+          };
+        }
+      }
+      return null;
+    } catch (err) {
+      console.warn('⚠️ Gagal mengambil profil dari Firestore:', err);
+      return null;
+    }
+  },
+
   /**
    * Menyimpan atau memperbarui data siswa ke Cloud Firestore
    */
@@ -33,14 +100,16 @@ export const firebaseService = {
     }
 
     try {
-      // Buat ID dokumen yang konsisten berdasarkan nama siswa
-      const cleanDocId = student.name.toLowerCase().replace(/[^a-z0-9]/g, '_');
-      const studentDocRef = doc(db, COLLECTION_STUDENTS, cleanDocId);
+      // Gunakan student.id (unik per akun) sebagai Firestore document ID
+      // untuk mencegah tabrakan data siswa yang memiliki nama sama
+      const docId = student.id || `std_${student.name.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
+      const studentDocRef = doc(db, COLLECTION_STUDENTS, docId);
 
       await setDoc(
         studentDocRef,
         {
           id: student.id,
+          uid: student.uid || null,
           name: student.name,
           className: student.className,
           loginTime: student.loginTime,
@@ -48,6 +117,8 @@ export const firebaseService = {
           maxScore: student.maxScore,
           status: student.status,
           completedQuestionsCount: student.completedQuestionsCount,
+          attempts: student.attempts || [],
+          instrumentVersion: student.instrumentVersion || 'v1.0',
           updatedAt: serverTimestamp(),
         },
         { merge: true }
@@ -116,6 +187,7 @@ export const firebaseService = {
       const bankDocRef = doc(db, COLLECTION_QUESTIONS, 'default_bank');
       await setDoc(bankDocRef, {
         items: questions,
+        bankVersion: CURRENT_QUESTIONS_BANK_VERSION,
         updatedAt: serverTimestamp(),
       });
       console.log('☁️ Bank soal berhasil disinkronkan ke Firestore.');
@@ -141,7 +213,22 @@ export const firebaseService = {
       if (snap.exists()) {
         const data = snap.data();
         if (data && Array.isArray(data.items) && data.items.length > 0) {
-          return data.items as QuizQuestion[];
+          const cloudItems = data.items as QuizQuestion[];
+          const cloudVersion = typeof data.bankVersion === 'number' ? data.bankVersion : 1;
+
+          // Jika bank soal cloud berasal dari versi lama, gabungkan soal bawaan terbaru yang belum ada
+          if (cloudVersion < CURRENT_QUESTIONS_BANK_VERSION) {
+            const existingIds = new Set(cloudItems.map((q) => q.id));
+            const newDefaults = DEFAULT_QUESTIONS.filter((q) => !existingIds.has(q.id));
+            if (newDefaults.length > 0) {
+              const merged = [...cloudItems, ...newDefaults];
+              questionStore.saveQuestions(merged);
+              await this.saveQuestionsToCloud(merged);
+              return merged;
+            }
+          }
+
+          return cloudItems;
         }
       }
 

@@ -1,19 +1,20 @@
 import React from 'react';
-import { Lock, Sparkles, BookOpen, Calculator, Layers, Award } from 'lucide-react';
+import { Lock, Calculator, Layers, Award, FlaskConical } from 'lucide-react';
 
 interface QuickAppsGridProps {
   onOpenStudySheet: (subtopicId?: string) => void;
   onLockedClick: (title: string) => void;
+  onOpenVirtualLab?: () => void;
 }
 
 /**
- * QuickAppsGrid: Mengikuti section "Other applications" pada gambar referensi.
- * Menampilkan grid 2 kolom dari kapsul modul lanjutan ("Belum Tersedia")
- * dan pedoman laboratorium aktif.
+ * QuickAppsGrid: Mengikuti section "Other applications" pada gambar referensi (Image 1).
+ * Menampilkan grid 2 kolom dari 4 rencana modul elektrokimia dan lab virtual.
  */
 export const QuickAppsGrid: React.FC<QuickAppsGridProps> = ({
   onOpenStudySheet,
   onLockedClick,
+  onOpenVirtualLab,
 }) => {
   const items = [
     {
@@ -27,10 +28,11 @@ export const QuickAppsGrid: React.FC<QuickAppsGridProps> = ({
     {
       id: 'ch3',
       label: 'Bab 3: Lab Virtual Reaksi',
-      icon: Sparkles,
-      badgeText: 'Belum Tersedia',
-      badgeClass: 'badge-locked',
-      locked: true,
+      icon: FlaskConical,
+      badgeText: '🟢 Siap Eksplorasi',
+      badgeClass: 'badge-lab-active',
+      locked: false,
+      isVirtualLab: true,
     },
     {
       id: 'ch4',
@@ -47,24 +49,6 @@ export const QuickAppsGrid: React.FC<QuickAppsGridProps> = ({
       badgeText: 'Belum Tersedia',
       badgeClass: 'badge-locked',
       locked: true,
-    },
-    {
-      id: 'krao',
-      label: 'Aturan Emas KRAO',
-      icon: BookOpen,
-      badgeText: 'Pedoman',
-      badgeClass: 'badge-gold',
-      locked: false,
-      targetSubtopic: '1.1',
-    },
-    {
-      id: 'panic',
-      label: 'Mnemonik PANIC',
-      icon: BookOpen,
-      badgeText: 'Fase F',
-      badgeClass: 'badge-pro',
-      locked: false,
-      targetSubtopic: '1.2',
     },
   ];
 
@@ -83,21 +67,34 @@ export const QuickAppsGrid: React.FC<QuickAppsGridProps> = ({
               key={item.id}
               className={`capsule-app-card ${item.locked ? 'locked-app' : 'interactive-app'}`}
               onClick={() => {
-                if (item.locked) {
+                if (item.isVirtualLab && onOpenVirtualLab) {
+                  onOpenVirtualLab();
+                } else if (item.locked) {
                   onLockedClick(item.label);
-                } else if (item.targetSubtopic) {
-                  onOpenStudySheet(item.targetSubtopic);
+                } else if (onOpenStudySheet) {
+                  onOpenStudySheet();
                 }
               }}
               role="button"
               tabIndex={0}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
-                  if (item.locked) onLockedClick(item.label);
-                  else if (item.targetSubtopic) onOpenStudySheet(item.targetSubtopic);
+                  if (item.isVirtualLab && onOpenVirtualLab) {
+                    onOpenVirtualLab();
+                  } else if (item.locked) {
+                    onLockedClick(item.label);
+                  } else if (onOpenStudySheet) {
+                    onOpenStudySheet();
+                  }
                 }
               }}
-              title={item.locked ? `${item.label} (Belum Tersedia)` : `Buka ${item.label}`}
+              title={
+                item.isVirtualLab
+                  ? 'Buka Lab Virtual Interaktif Sel Elektrolisis'
+                  : item.locked
+                  ? `${item.label} (Belum Tersedia)`
+                  : `Buka ${item.label}`
+              }
             >
               <div className="app-card-left">
                 {item.locked ? (
@@ -118,4 +115,3 @@ export const QuickAppsGrid: React.FC<QuickAppsGridProps> = ({
     </div>
   );
 };
-

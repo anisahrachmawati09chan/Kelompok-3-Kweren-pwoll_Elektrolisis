@@ -1,6 +1,7 @@
 /**
  * Questions Data & Store for ChemVerse
  * Mendukung kuis dinamis untuk siswa dan fitur kelola soal (CRUD) untuk guru.
+ * Tipe soal: multiple_choice, true_false_table, multiple_select, matching
  */
 
 export interface OptionItem {
@@ -35,9 +36,51 @@ export interface TrueFalseQuestion {
   statements: TrueFalseStatement[];
 }
 
-export type QuizQuestion = MultipleChoiceQuestion | TrueFalseQuestion;
+/** Pilihan Ganda Kompleks — pilih 2 atau 3 jawaban benar */
+export interface MultipleSelectQuestion {
+  id: string;
+  type: 'multiple_select';
+  title: string;
+  topic: string;
+  questionText: string;
+  requiredCount: number; // berapa jawaban benar yang harus dipilih
+  options: OptionItem[];
+  explanation: string;
+}
+
+/** Menjodohkan — pasangkan item kolom A dengan kolom B */
+export interface MatchingPair {
+  num: number;
+  leftText: string;
+  correctKey: string; // huruf kunci dari kolom B
+}
+
+export interface MatchingOption {
+  key: string;
+  text: string;
+}
+
+export interface MatchingQuestion {
+  id: string;
+  type: 'matching';
+  title: string;
+  topic: string;
+  questionText: string;
+  pairs: MatchingPair[];
+  rightOptions: MatchingOption[];
+  explanation: string;
+}
+
+export type QuizQuestion =
+  | MultipleChoiceQuestion
+  | TrueFalseQuestion
+  | MultipleSelectQuestion
+  | MatchingQuestion;
 
 export const DEFAULT_QUESTIONS: QuizQuestion[] = [
+  /* ═══════════════════════════════════════════════════════════
+     SOAL LAMA (q1–q4) — TIDAK DIHAPUS
+     ═══════════════════════════════════════════════════════════ */
   {
     id: 'q1',
     type: 'multiple_choice',
@@ -135,9 +178,348 @@ export const DEFAULT_QUESTIONS: QuizQuestion[] = [
       },
     ],
   },
+
+  /* ═══════════════════════════════════════════════════════════
+     SOAL DARI PDF "Soal_HOTS_Sel_Elektrolisis.pdf"
+     Nomor urut 5–14 (lanjutan dari soal lama 1–4)
+     ═══════════════════════════════════════════════════════════ */
+
+  /* ── A. Pilihan Ganda (Soal 5–8 dari PDF No.1–4) ── */
+  {
+    id: 'pdf1',
+    type: 'multiple_choice',
+    title: 'Soal 5',
+    topic: 'Analisis Pengamatan Elektrolisis CuSO₄ — Elektroda Karbon (C4)',
+    questionText:
+      'Seorang siswa mengamati simulasi elektrolisis larutan CuSO₄ menggunakan elektroda karbon. Hasil pengamatannya:\n\n• Elektroda X: Terbentuk endapan kemerahan, tidak terlihat gelembung gas.\n• Elektroda Y: Tidak berubah secara nyata, terlihat gelembung gas.\n\nBerdasarkan hasil pengamatan tersebut, kesimpulan yang tepat adalah ….',
+    options: [
+      { key: 'A', text: 'Elektroda X merupakan anoda karena terjadi oksidasi Cu.', isCorrect: false },
+      { key: 'B', text: 'Elektroda Y merupakan katoda karena menghasilkan gas.', isCorrect: false },
+      { key: 'C', text: 'Elektroda X merupakan katoda karena terjadi reduksi ion Cu²⁺.', isCorrect: true },
+      { key: 'D', text: 'Elektroda Y merupakan anoda karena terjadi reduksi air.', isCorrect: false },
+      { key: 'E', text: 'Kedua elektroda mengalami reaksi reduksi.', isCorrect: false },
+    ],
+    explanation:
+      'Endapan kemerahan = tembaga (Cu) mengendap → berarti terjadi REDUKSI Cu²⁺ + 2e⁻ → Cu di elektroda X → X adalah KATODA. Gelembung gas di Y = gas O₂ dari oksidasi air (2H₂O → O₂ + 4H⁺ + 4e⁻) → Y adalah ANODA. Jawaban: C. (Level kognitif C4 — menganalisis)',
+  },
+  {
+    id: 'pdf2',
+    type: 'multiple_choice',
+    title: 'Soal 6',
+    topic: 'Pengaruh Jenis Elektroda terhadap Konsentrasi Ion Cu²⁺ (C4)',
+    questionText:
+      'Dua sel elektrolisis menggunakan larutan CuSO₄ dengan jenis elektroda berbeda:\n\n• Sel I: Anoda karbon, Katoda karbon.\n• Sel II: Anoda tembaga, Katoda karbon.\n\nSetelah elektrolisis, konsentrasi ion Cu²⁺ pada sel I berkurang, sedangkan pada sel II relatif tetap. Fenomena tersebut terjadi karena ….',
+    options: [
+      { key: 'A', text: 'Elektroda karbon menghasilkan ion Cu²⁺.', isCorrect: false },
+      { key: 'B', text: 'Anoda tembaga mengalami oksidasi dan menghasilkan ion Cu²⁺.', isCorrect: true },
+      { key: 'C', text: 'Katoda karbon mengalami oksidasi pada sel II.', isCorrect: false },
+      { key: 'D', text: 'Ion Cu²⁺ mengalami oksidasi pada katoda.', isCorrect: false },
+      { key: 'E', text: 'Elektroda tembaga tidak terlibat dalam reaksi elektrolisis.', isCorrect: false },
+    ],
+    explanation:
+      'Sel I: anoda inert (karbon) → air teroksidasi, Cu²⁺ terus tereduksi di katoda → konsentrasi Cu²⁺ berkurang. Sel II: anoda aktif (tembaga) → Cu → Cu²⁺ + 2e⁻, menggantikan Cu²⁺ yang diendapkan di katoda → konsentrasi Cu²⁺ relatif tetap. Jawaban: B.',
+  },
+  {
+    id: 'pdf3',
+    type: 'multiple_choice',
+    title: 'Soal 7',
+    topic: 'Evaluasi Pernyataan tentang Aliran Elektron (C5)',
+    questionText:
+      'Seorang siswa menyatakan bahwa elektron bergerak melalui larutan elektrolit dari anoda menuju katoda. Ia menggunakan munculnya produk reaksi pada kedua elektroda sebagai bukti. Evaluasi yang tepat terhadap pernyataan tersebut adalah ….',
+    options: [
+      { key: 'A', text: 'Benar, karena elektron merupakan pembawa muatan utama dalam larutan.', isCorrect: false },
+      { key: 'B', text: 'Benar, karena anion membawa elektron menuju katoda.', isCorrect: false },
+      { key: 'C', text: 'Salah, karena elektron hanya bergerak melalui larutan elektrolit.', isCorrect: false },
+      { key: 'D', text: 'Salah, karena elektron bergerak melalui rangkaian luar, sedangkan ion membawa muatan dalam elektrolit.', isCorrect: true },
+      { key: 'E', text: 'Salah, karena elektrolisis tidak melibatkan perpindahan muatan.', isCorrect: false },
+    ],
+    explanation:
+      'Elektron TIDAK bergerak melalui larutan. Dalam larutan elektrolit, muatan dibawa oleh ION (kation bergerak ke katoda, anion bergerak ke anoda). Elektron hanya bergerak melalui rangkaian luar (kawat/kabel) dari sumber DC ke katoda dan dari anoda kembali ke sumber DC. Jawaban: D. (Level kognitif C5 — mengevaluasi)',
+  },
+  {
+    id: 'pdf4',
+    type: 'multiple_choice',
+    title: 'Soal 8',
+    topic: 'Kesalahan dalam Pelapisan Logam / Elektroplating (C4)',
+    questionText:
+      'Dalam suatu kasus pelapisan logam, benda yang seharusnya dilapisi justru mengalami pengurangan massa. Kesalahan yang paling mungkin terjadi adalah ….',
+    options: [
+      { key: 'A', text: 'Benda tersebut ditempatkan sebagai anoda dan mengalami oksidasi.', isCorrect: true },
+      { key: 'B', text: 'Benda tersebut ditempatkan sebagai katoda dan mengalami reduksi.', isCorrect: false },
+      { key: 'C', text: 'Ion logam bergerak menuju katoda.', isCorrect: false },
+      { key: 'D', text: 'Elektron diterima oleh ion logam pada katoda.', isCorrect: false },
+      { key: 'E', text: 'Logam pelapis mengalami reduksi pada permukaan benda.', isCorrect: false },
+    ],
+    explanation:
+      'Jika benda justru kehilangan massa → benda mengalami oksidasi → benda salah ditempatkan sebagai ANODA (seharusnya KATODA). Pada elektroplating, benda yang dilapisi harus menjadi katoda agar ion logam pelapis tereduksi dan mengendap di permukaannya. Jawaban: A.',
+  },
+
+  /* ── B. Pilihan Ganda Kompleks (Soal 9–11 dari PDF No.5–7) ── */
+  {
+    id: 'pdf5',
+    type: 'multiple_select',
+    title: 'Soal 9',
+    topic: 'Analisis Data Dua Sel Elektrolisis CuSO₄ (C4) — Pilih 2 Jawaban',
+    questionText:
+      'Hasil pengamatan dua sel elektrolisis larutan CuSO₄:\n\n• Sel A: Anoda karbon, Katoda karbon → massa anoda relatif tetap, warna larutan memudar.\n• Sel B: Anoda tembaga, Katoda karbon → massa anoda berkurang, warna larutan relatif tetap.\n\nBerdasarkan data tersebut, pilihlah DUA (2) pernyataan yang benar.',
+    requiredCount: 2,
+    options: [
+      { key: 'A', text: 'Anoda tembaga pada sel B mengalami oksidasi.', isCorrect: true },
+      { key: 'B', text: 'Berkurangnya intensitas warna pada sel A menunjukkan berkurangnya konsentrasi ion Cu²⁺.', isCorrect: true },
+      { key: 'C', text: 'Elektroda karbon pada sel A menghasilkan ion Cu²⁺.', isCorrect: false },
+      { key: 'D', text: 'Katoda pada sel B mengalami oksidasi.', isCorrect: false },
+      { key: 'E', text: 'Jenis elektroda tidak memengaruhi hasil elektrolisis.', isCorrect: false },
+    ],
+    explanation:
+      'A: Benar — anoda Cu aktif teroksidasi (Cu → Cu²⁺ + 2e⁻), sehingga massa anoda berkurang. B: Benar — warna biru CuSO₄ memudar karena Cu²⁺ diendapkan di katoda tanpa digantikan (anoda inert). C: Salah — karbon inert tidak melepas Cu²⁺. D: Salah — katoda selalu tempat reduksi. E: Salah — jenis elektroda sangat memengaruhi. Kunci: A dan B.',
+  },
+  {
+    id: 'pdf6',
+    type: 'multiple_select',
+    title: 'Soal 10',
+    topic: 'Pola Data Hukum Faraday — Hubungan Arus, Waktu, dan Massa (C4) — Pilih 3 Jawaban',
+    questionText:
+      'Empat percobaan elektrolisis CuSO₄ menghasilkan data berikut:\n\n• Percobaan I: 1 A, 10 menit → 0,20 g endapan Cu\n• Percobaan II: 2 A, 10 menit → 0,40 g endapan Cu\n• Percobaan III: 1 A, 20 menit → 0,40 g endapan Cu\n• Percobaan IV: 2 A, 20 menit → 0,80 g endapan Cu\n\nBerdasarkan pola data tersebut, pilihlah TIGA (3) pernyataan yang benar.',
+    requiredCount: 3,
+    options: [
+      { key: 'A', text: 'Peningkatan kuat arus pada waktu yang sama meningkatkan massa endapan.', isCorrect: true },
+      { key: 'B', text: 'Massa endapan tidak dipengaruhi oleh waktu elektrolisis.', isCorrect: false },
+      { key: 'C', text: 'Percobaan II dan III menghasilkan massa endapan sama karena jumlah muatan listriknya sama.', isCorrect: true },
+      { key: 'D', text: 'Massa endapan berbanding terbalik dengan jumlah muatan listrik.', isCorrect: false },
+      { key: 'E', text: 'Data menunjukkan bahwa massa endapan sebanding dengan jumlah muatan listrik.', isCorrect: true },
+    ],
+    explanation:
+      'A: Benar — Percobaan I vs II: arus 2× lipat, waktu tetap → massa 2× lipat. B: Salah — Percobaan I vs III menunjukkan waktu 2× lipat → massa 2× lipat. C: Benar — Q(II) = 2A × 600s = 1.200 C = Q(III) = 1A × 1.200s → massa sama (0,40 g). D: Salah — massa BERBANDING LURUS. E: Benar — sesuai Hukum Faraday I (m ∝ Q). Kunci: A, C, dan E.',
+  },
+  {
+    id: 'pdf7',
+    type: 'multiple_select',
+    title: 'Soal 11',
+    topic: 'Simulasi Pemurnian Logam Tembaga (C4) — Pilih 3 Jawaban',
+    questionText:
+      'Suatu simulasi pemurnian logam tembaga menunjukkan bahwa massa anoda berkurang, massa katoda bertambah, dan sebagian pengotor terkumpul di dasar wadah. Berdasarkan fenomena tersebut, pilihlah TIGA (3) pernyataan yang benar.',
+    requiredCount: 3,
+    options: [
+      { key: 'A', text: 'Tembaga pada anoda mengalami oksidasi menjadi ion Cu²⁺.', isCorrect: true },
+      { key: 'B', text: 'Pertambahan massa katoda disebabkan oleh reduksi ion Cu²⁺.', isCorrect: true },
+      { key: 'C', text: 'Seluruh pengotor pada anoda berpindah dan mengendap pada katoda.', isCorrect: false },
+      { key: 'D', text: 'Proses tersebut menghasilkan tembaga yang lebih murni pada katoda.', isCorrect: true },
+      { key: 'E', text: 'Berkurangnya massa anoda menunjukkan terjadinya reduksi.', isCorrect: false },
+    ],
+    explanation:
+      'A: Benar — anoda Cu kotor teroksidasi (Cu → Cu²⁺ + 2e⁻). B: Benar — Cu²⁺ tereduksi di katoda → Cu murni mengendap → massa katoda bertambah. C: Salah — pengotor TIDAK berpindah ke katoda; pengotor yang kurang aktif (Ag, Au) jatuh sebagai lumpur anoda di dasar wadah. D: Benar — tujuan pemurnian = mendapat Cu murni di katoda. E: Salah — massa anoda berkurang karena OKSIDASI, bukan reduksi. Kunci: A, B, dan D.',
+  },
+
+  /* ── C. Menjodohkan (Soal 12–14 dari PDF No.8–10) ── */
+  {
+    id: 'pdf8',
+    type: 'matching',
+    title: 'Soal 12',
+    topic: 'Analisis Fenomena pada Sel Elektrolisis (C4) — Menjodohkan',
+    questionText:
+      'Pasangkan setiap fenomena pada Kolom A dengan analisis yang tepat pada Kolom B.',
+    pairs: [
+      { num: 1, leftText: 'Massa anoda tembaga berkurang.', correctKey: 'B' },
+      { num: 2, leftText: 'Terbentuk endapan tembaga pada katoda.', correctKey: 'D' },
+      { num: 3, leftText: 'Warna biru larutan CuSO₄ memudar.', correctKey: 'A' },
+      { num: 4, leftText: 'Reaksi berhenti ketika sumber listrik diputus.', correctKey: 'C' },
+    ],
+    rightOptions: [
+      { key: 'A', text: 'Konsentrasi ion Cu²⁺ berkurang.' },
+      { key: 'B', text: 'Terjadi oksidasi logam.' },
+      { key: 'C', text: 'Tidak terdapat aliran arus listrik yang diperlukan.' },
+      { key: 'D', text: 'Terjadi reduksi ion logam.' },
+    ],
+    explanation:
+      '1–B: Massa anoda berkurang karena Cu teroksidasi (Cu → Cu²⁺ + 2e⁻). 2–D: Endapan tembaga = reduksi ion Cu²⁺ + 2e⁻ → Cu. 3–A: Warna biru memudar = konsentrasi Cu²⁺ berkurang. 4–C: Tanpa sumber arus DC, tidak ada driving force untuk reaksi tidak spontan.',
+  },
+  {
+    id: 'pdf9',
+    type: 'matching',
+    title: 'Soal 13',
+    topic: 'Analisis Faktor yang Memengaruhi Elektrolisis (C4) — Menjodohkan',
+    questionText:
+      'Pasangkan setiap perubahan kondisi pada Kolom A dengan pengaruhnya yang tepat pada Kolom B.',
+    pairs: [
+      { num: 1, leftText: 'Kuat arus meningkat pada waktu tetap.', correctKey: 'B' },
+      { num: 2, leftText: 'Waktu elektrolisis meningkat pada arus tetap.', correctKey: 'D' },
+      { num: 3, leftText: 'Anoda inert diganti dengan anoda aktif.', correctKey: 'C' },
+      { num: 4, leftText: 'Jenis elektrolit diganti.', correctKey: 'A' },
+    ],
+    rightOptions: [
+      { key: 'A', text: 'Jenis produk reaksi dapat berubah.' },
+      { key: 'B', text: 'Massa endapan meningkat akibat bertambahnya muatan per satuan waktu.' },
+      { key: 'C', text: 'Reaksi pada anoda dapat berubah karena elektroda terlibat dalam reaksi.' },
+      { key: 'D', text: 'Massa endapan meningkat akibat bertambahnya durasi perpindahan muatan.' },
+    ],
+    explanation:
+      '1–B: Arus naik, waktu tetap → Q = I×t naik → massa endapan naik (Hukum Faraday I). 2–D: Waktu naik, arus tetap → Q naik → massa naik. 3–C: Anoda aktif ikut teroksidasi (berbeda dari anoda inert yang hanya air teroksidasi). 4–A: Elektrolit berbeda → ion berbeda → produk reaksi berbeda.',
+  },
+  {
+    id: 'pdf10',
+    type: 'matching',
+    title: 'Soal 14',
+    topic: 'Analisis Permasalahan Penerapan Elektrolisis (C4) — Menjodohkan',
+    questionText:
+      'Pasangkan setiap permasalahan/fenomena pada Kolom A dengan analisis yang tepat pada Kolom B.',
+    pairs: [
+      { num: 1, leftText: 'Perhiasan yang seharusnya dilapisi justru mengalami pelarutan.', correctKey: 'C' },
+      { num: 2, leftText: 'Tembaga murni terbentuk dari tembaga yang mengandung pengotor.', correctKey: 'A' },
+      { num: 3, leftText: 'Endapan logam lebih banyak ketika jumlah muatan listrik meningkat.', correctKey: 'D' },
+      { num: 4, leftText: 'Reaksi elektrolisis tidak berlangsung tanpa sumber energi listrik.', correctKey: 'B' },
+    ],
+    rightOptions: [
+      { key: 'A', text: 'Pemurnian logam melalui oksidasi dan reduksi.' },
+      { key: 'B', text: 'Diperlukan energi listrik untuk mendorong reaksi tidak spontan.' },
+      { key: 'C', text: 'Kesalahan penempatan benda sebagai anoda.' },
+      { key: 'D', text: 'Sesuai dengan prinsip Hukum Faraday I.' },
+    ],
+    explanation:
+      '1–C: Benda larut karena salah ditempatkan sebagai anoda (teroksidasi), seharusnya katoda. 2–A: Pemurnian Cu → Cu kotor (anoda) teroksidasi, Cu murni mengendap di katoda. 3–D: m ∝ Q (Hukum Faraday I). 4–B: Elektrolisis = reaksi tidak spontan → butuh energi listrik dari luar.',
+  },
+
+  /* ═══════════════════════════════════════════════════════════
+     SOAL LATIHAN REAKSI ELEKTROLISIS (Soal 15–22 dari PDF)
+     ═══════════════════════════════════════════════════════════ */
+  {
+    id: 'q15',
+    type: 'multiple_choice',
+    title: 'Soal 15',
+    topic: 'Elektrolisis Leburan BaCl₂ (Elektrode Grafit)',
+    questionText:
+      'Pada elektrolisis leburan BaCl₂ dengan electrode grafit, di katode akan dihasilkan…',
+    options: [
+      { key: 'A', text: 'Gas klor', isCorrect: false },
+      { key: 'B', text: 'Gas hydrogen', isCorrect: false },
+      { key: 'C', text: 'Larutan Ba(OH)₂', isCorrect: false },
+      { key: 'D', text: 'Logam Ba', isCorrect: true },
+      { key: 'E', text: 'Gas oksigen', isCorrect: false },
+    ],
+    explanation:
+      'Leburan BaCl₂ tidak mengandung air (H₂O), sehingga hanya terdapat ion Ba²⁺ dan Cl⁻. Di katode terjadi reduksi langsung terhadap kation Ba²⁺: Ba²⁺(l) + 2e⁻ → Ba(s), sehingga dihasilkan logam Ba.',
+  },
+  {
+    id: 'q16',
+    type: 'multiple_choice',
+    title: 'Soal 16',
+    topic: 'Reaksi Anode Elektrolisis Larutan CrCl₃ (Elektrode Karbon)',
+    questionText:
+      'Reaksi yang terjadi pada anode jika larutan CrCl₃ dielektrolisis dengan menggunakan electrode karbon adalah…',
+    options: [
+      { key: 'A', text: 'Cr³⁺(aq) + 3e⁻ → Cr(s)', isCorrect: false },
+      { key: 'B', text: '2Cl⁻(aq) → Cl₂(g) + 2e⁻', isCorrect: true },
+      { key: 'C', text: 'Cr(s) → Cr³⁺(aq) + 3e⁻', isCorrect: false },
+      { key: 'D', text: '2H₂O(l) + 2e⁻ → H₂(g) + 2OH⁻(aq)', isCorrect: false },
+      { key: 'E', text: '2H₂O(l) → O₂(g) + 4H⁺(aq) + 4e⁻', isCorrect: false },
+    ],
+    explanation:
+      'Karbon (C) termasuk elektrode inert sehingga tidak ikut bereaksi di anode. Pada larutan CrCl₃, anionnya adalah ion halida Cl⁻ yang mengalami oksidasi di anode: 2Cl⁻(aq) → Cl₂(g) + 2e⁻.',
+  },
+  {
+    id: 'q17',
+    type: 'multiple_choice',
+    title: 'Soal 17',
+    topic: 'Reaksi Anode Elektrolisis Larutan FeSO₄ (Elektrode Platina)',
+    questionText:
+      'Reaksi yang terjadi pada anode jika larutan FeSO₄ dielektrolisis dengan menggunakan electrode dari logam platina adalah…',
+    options: [
+      { key: 'A', text: 'Fe²⁺(aq) + 2e⁻ → Fe(s)', isCorrect: false },
+      { key: 'B', text: '2SO₄²⁻(aq) → S₂O₈²⁻(aq) + 2e⁻', isCorrect: false },
+      { key: 'C', text: 'Fe(s) → Fe²⁺(aq) + 2e⁻', isCorrect: false },
+      { key: 'D', text: '2H₂O(l) + 2e⁻ → H₂(g) + 2OH⁻(aq)', isCorrect: false },
+      { key: 'E', text: '2H₂O(l) → O₂(g) + 4H⁺(aq) + 4e⁻', isCorrect: true },
+    ],
+    explanation:
+      'Platina (Pt) merupakan elektrode inert sehingga tidak teroksidasi. Anion SO₄²⁻ merupakan sisa asam oksi yang sukar teroksidasi dalam air, maka air (H₂O) yang teroksidasi di anode: 2H₂O(l) → O₂(g) + 4H⁺(aq) + 4e⁻.',
+  },
+  {
+    id: 'q18',
+    type: 'multiple_choice',
+    title: 'Soal 18',
+    topic: 'Reaksi Anode Elektrolisis Larutan Al₂(SO₄)₃ (Elektrode Aluminium)',
+    questionText:
+      'Reaksi yang terjadi pada anode jika larutan Al₂(SO₄)₃ dielektrolisis dengan menggunakan electrode dari logam aluminium adalah…',
+    options: [
+      { key: 'A', text: 'Al³⁺(aq) + 3e⁻ → Al(s)', isCorrect: false },
+      { key: 'B', text: '2SO₄²⁻(aq) → S₂O₈²⁻(aq) + 2e⁻', isCorrect: false },
+      { key: 'C', text: 'Al(s) → Al³⁺(aq) + 3e⁻', isCorrect: true },
+      { key: 'D', text: '2H₂O(l) → O₂(g) + 4H⁺(aq) + 4e⁻', isCorrect: false },
+      { key: 'E', text: '2H₂O(l) + 2e⁻ → H₂(g) + 2OH⁻(aq)', isCorrect: false },
+    ],
+    explanation:
+      'Logam aluminium (Al) adalah elektrode aktif (non-inert, selain Pt, Au, dan C). Oleh karena itu, di anode logam aluminium itu sendiri yang mengalami oksidasi: Al(s) → Al³⁺(aq) + 3e⁻.',
+  },
+  {
+    id: 'q19',
+    type: 'multiple_choice',
+    title: 'Soal 19',
+    topic: 'Reaksi Katode Elektrolisis Lelehan AlCl₃ (Elektrode Au)',
+    questionText:
+      'Pada elektrolisis lelehan AlCl₃ dengan electrode Au, reaksi yang terjadi di katode adalah…',
+    options: [
+      { key: 'A', text: 'Al³⁺(aq) + 3e⁻ → Al(s)', isCorrect: true },
+      { key: 'B', text: '2Cl⁻(aq) → Cl₂(aq) + 2e⁻', isCorrect: false },
+      { key: 'C', text: 'AlCl₃(aq) → Al³⁺(aq) + Cl⁻(aq)', isCorrect: false },
+      { key: 'D', text: '2H₂O(l) → O₂(g) + 4H⁺(aq) + 4e⁻', isCorrect: false },
+      { key: 'E', text: '2H₂O(l) + 2e⁻ → H₂(g) + 2OH⁻(aq)', isCorrect: false },
+    ],
+    explanation:
+      'Pada elektrolisis lelehan (leburan) AlCl₃ tidak terdapat molekul air (H₂O), sehingga kation Al³⁺ langsung mengalami reduksi di katode menjadi logam Al: Al³⁺ + 3e⁻ → Al(s).',
+  },
+  {
+    id: 'q20',
+    type: 'multiple_choice',
+    title: 'Soal 20',
+    topic: 'Produk Gas pada Anode dan Katode (Elektrode Karbon)',
+    questionText:
+      'Larutan berikut yang menghasilkan gas pada anode dan katode jika dielektrolisis menggunakan electrode karbon adalah…',
+    options: [
+      { key: 'A', text: 'Larutan Na₂SO₄', isCorrect: true },
+      { key: 'B', text: 'Lelehan KCl', isCorrect: false },
+      { key: 'C', text: 'Larutan AgNO₃', isCorrect: false },
+      { key: 'D', text: 'Larutan NaI', isCorrect: false },
+      { key: 'E', text: 'Lelehan KBr', isCorrect: false },
+    ],
+    explanation:
+      'Pada elektrolisis larutan Na₂SO₄ dengan elektrode karbon: di katode air tereduksi menjadi gas H₂ (2H₂O(l) + 2e⁻ → H₂(g) + 2OH⁻(aq)) karena Na⁺ golongan IA tidak tereduksi; di anode air teroksidasi menjadi gas O₂ (2H₂O(l) → O₂(g) + 4H⁺(aq) + 4e⁻) karena SO₄²⁻ sisa asam oksi. Keduanya menghasilkan gas.',
+  },
+  {
+    id: 'q21',
+    type: 'multiple_choice',
+    title: 'Soal 21',
+    topic: 'Zat yang Dihasilkan di Katode pada Larutan MgCl₂',
+    questionText:
+      'Zat yang dihasilkan di katode pada elektrolisis larutan MgCl₂ adalah…',
+    options: [
+      { key: 'A', text: 'Gas klor', isCorrect: false },
+      { key: 'B', text: 'Gas hydrogen', isCorrect: true },
+      { key: 'C', text: 'Gas oksigen', isCorrect: false },
+      { key: 'D', text: 'Endapan MgCl₂', isCorrect: false },
+      { key: 'E', text: 'Endapan Mg', isCorrect: false },
+    ],
+    explanation:
+      'Dalam larutan MgCl₂, ion Mg²⁺ (Golongan IIA) memiliki potensial reduksi lebih negatif dibandingkan air, sehingga air yang tereduksi di katode: 2H₂O(l) + 2e⁻ → H₂(g) + 2OH⁻(aq), menghasilkan gas hidrogen (H₂).',
+  },
+  {
+    id: 'q22',
+    type: 'multiple_choice',
+    title: 'Soal 22',
+    topic: 'Hasil Elektrolisis Larutan KCl',
+    questionText:
+      'Hasil yang diperoleh pada elektrolisis larutan KCl adalah…',
+    options: [
+      { key: 'A', text: 'Logam K dan HCl', isCorrect: false },
+      { key: 'B', text: 'Logam K dan gas Cl₂', isCorrect: false },
+      { key: 'C', text: 'Lelehan K dan gas Cl₂', isCorrect: false },
+      { key: 'D', text: 'Gas H₂ dan gas Cl₂', isCorrect: true },
+      { key: 'E', text: 'Logam K, gas Cl₂, dan gas H₂', isCorrect: false },
+    ],
+    explanation:
+      'Pada elektrolisis larutan KCl: di katode, K⁺ (Golongan IA) kalah bersaing dengan air sehingga air tereduksi menghasilkan gas H₂ (2H₂O(l) + 2e⁻ → H₂(g) + 2OH⁻(aq)). Di anode, ion Cl⁻ teroksidasi menghasilkan gas Cl₂ (2Cl⁻(aq) → Cl₂(g) + 2e⁻).',
+  },
 ];
 
-const STORAGE_KEY_QUESTIONS = 'chemverse_questions_bank_v2';
+const STORAGE_KEY_QUESTIONS = 'chemverse_questions_bank_v3';
 
 export const questionStore = {
   getQuestions(): QuizQuestion[] {

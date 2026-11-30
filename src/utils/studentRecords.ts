@@ -5,6 +5,7 @@
 
 export interface StudentRecord {
   id: string;
+  uid?: string; // Firebase Auth UID untuk isolasi data unik per akun
   name: string;
   className: string;
   loginTime: string;
@@ -12,6 +13,8 @@ export interface StudentRecord {
   maxScore: number;
   status: 'Sedang Belajar' | 'Selesai Latihan';
   completedQuestionsCount: number;
+  attempts?: { attemptId: string; timestamp: string; score: number; maxScore: number }[];
+  instrumentVersion?: string;
 }
 
 export interface StudentProfile {
@@ -35,6 +38,18 @@ export type UserProfile = StudentProfile | TeacherProfile;
 const STORAGE_KEY_STUDENTS = 'chemverse_students_list_v2';
 
 const INITIAL_STUDENT_RECORDS: StudentRecord[] = [
+  {
+    id: 'std-0',
+    name: 'Anisah Rachmawati',
+    className: 'Kelas 12 IPA 1',
+    loginTime: '2026-11-24 10:00',
+    score: 4,
+    maxScore: 4,
+    status: 'Selesai Latihan',
+    completedQuestionsCount: 4,
+    attempts: [],
+    instrumentVersion: 'v1.0',
+  },
   {
     id: 'std-1',
     name: 'Elsa Rasengraffe',
@@ -95,11 +110,14 @@ export const studentRecordStore = {
     return INITIAL_STUDENT_RECORDS;
   },
 
-  recordLogin(name: string, className: string): StudentRecord[] {
+  recordLogin(name: string, className: string, uid?: string): StudentRecord[] {
     const list = this.getAll();
-    const existingIndex = list.findIndex(
-      (s) => s.name.toLowerCase() === name.toLowerCase() && s.className === className
-    );
+    // Cari berdasarkan uid (unik) jika ada, fallback ke nama+kelas
+    const existingIndex = uid
+      ? list.findIndex((s) => s.uid === uid)
+      : list.findIndex(
+          (s) => s.name.toLowerCase() === name.toLowerCase() && s.className === className
+        );
 
     const now = new Date();
     const timeStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
@@ -111,9 +129,11 @@ export const studentRecordStore = {
 
     if (existingIndex >= 0) {
       list[existingIndex].loginTime = timeStr;
+      if (uid) list[existingIndex].uid = uid;
     } else {
       list.unshift({
-        id: `std-${Date.now()}`,
+        id: uid ? `std-${uid.slice(0, 8)}` : `std-${Date.now()}`,
+        uid,
         name,
         className,
         loginTime: timeStr,
@@ -121,6 +141,8 @@ export const studentRecordStore = {
         maxScore: 4,
         status: 'Sedang Belajar',
         completedQuestionsCount: 0,
+        attempts: [],
+        instrumentVersion: 'v1.0',
       });
     }
 
@@ -135,15 +157,25 @@ export const studentRecordStore = {
     return list;
   },
 
-  updateScore(name: string, score: number, maxScore: number = 4): StudentRecord[] {
+  updateScore(id: string, score: number, maxScore: number = 4): StudentRecord[] {
     const list = this.getAll();
-    const existing = list.find((s) => s.name.toLowerCase() === name.toLowerCase());
+    // Cari berdasarkan id unik atau uid, fallback ke nama
+    const existing = list.find((s) => s.id === id || s.uid === id || s.name.toLowerCase() === id.toLowerCase());
 
     if (existing) {
       existing.score = score;
       existing.maxScore = maxScore;
       existing.completedQuestionsCount = Math.max(existing.completedQuestionsCount, score);
       existing.status = score >= maxScore ? 'Selesai Latihan' : 'Sedang Belajar';
+
+      // Tambahkan ke riwayat percobaan
+      if (!existing.attempts) existing.attempts = [];
+      existing.attempts.push({
+        attemptId: `att-${Date.now()}`,
+        timestamp: new Date().toISOString().replace('T', ' ').slice(0, 16),
+        score,
+        maxScore,
+      });
 
       try {
         if (typeof window !== 'undefined' && window.localStorage) {
@@ -154,6 +186,54 @@ export const studentRecordStore = {
       }
     }
 
+    return list;
+  },
+
+  resetScore(name: string): StudentRecord[] {
+    const list = this.getAll();
+    const existing = list.find((s) => s.name.toLowerCase() === name.toLowerCase());
+
+    if (existing) {
+      existing.score = 0;
+      existing.completedQuestionsCount = 0;
+      existing.status = 'Sedang Belajar';
+
+      try {
+        if (typeof window !== 'undefined' && window.localStorage) {
+          localStorage.setItem(STORAGE_KEY_STUDENTS, JSON.stringify(list));
+        }
+      } catch (err) {
+        console.warn('Gagal mereset nilai siswa:', err);
+      }
+    }
+
+    return list;
+  },
+
+  getStudentRecord(nameOrUid: string): StudentRecord | undefined {
+    const list = this.getAll();
+    return list.find(
+      (s) => s.id === nameOrUid || s.uid === nameOrUid || s.name.toLowerCase() === nameOrUid.toLowerCase()
+    );
+  },
+
+  updateProfileInfo(
+    oldName: string,
+    newProfile: { name: string; className?: string }
+  ): StudentRecord[] {
+    const list = this.getAll();
+    const student = list.find((s) => s.name.toLowerCase() === oldName.toLowerCase());
+    if (student) {
+      student.name = newProfile.name;
+      if (newProfile.className) student.className = newProfile.className;
+      try {
+        if (typeof window !== 'undefined' && window.localStorage) {
+          localStorage.setItem(STORAGE_KEY_STUDENTS, JSON.stringify(list));
+        }
+      } catch (err) {
+        console.warn('Gagal update rekam siswa:', err);
+      }
+    }
     return list;
   },
 };
