@@ -16,7 +16,7 @@ interface VirtualLabModalProps {
  * 5. H₂SO₄ encer + Karbon (Elektrolisis air)
  */
 export const VirtualLabModal: React.FC<VirtualLabModalProps> = ({ isOpen, onClose }) => {
-  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(true);
   const [reloadCounter, setReloadCounter] = useState<number>(0);
 
   if (!isOpen) return null;

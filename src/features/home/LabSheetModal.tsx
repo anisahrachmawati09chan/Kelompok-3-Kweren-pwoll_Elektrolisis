@@ -870,7 +870,7 @@ export const LabSheetModal: React.FC<LabSheetModalProps> = ({
 
               {/* 1.5: Simulasi Interaktif Sel Elektrolisis */}
               {activeTab === '1.5' && (
-                <div className="lab-sheet-view" style={{ maxWidth: '1140px', margin: '0 auto', width: '100%' }}>
+                <div className="lab-sheet-view" style={{ width: '100%' }}>
                   <div className="sheet-section-title">
                     <span className="part-number" style={{ background: '#0284c7', color: 'white' }}>Bagian 1.5</span>
                     <h3>Simulasi Interaktif: Sel Elektrolisis Dinamis</h3>
@@ -1073,7 +1073,7 @@ export const LabSheetModal: React.FC<LabSheetModalProps> = ({
 
               {/* 2.4: Simulasi Rangkaian */}
               {activeTab === '2.4' && (
-                <div style={{ maxWidth: '1140px', margin: '0 auto', width: '100%' }}>
+                <div className="lab-sheet-view" style={{ width: '100%' }}>
                   <ElectrolysisSimulator />
 
                   <div className="modal-step-nav-split" style={{ marginTop: '2.5rem' }}>
@@ -1256,7 +1256,7 @@ export const LabSheetModal: React.FC<LabSheetModalProps> = ({
 
               {/* 3.4: Simulasi Produk */}
               {activeTab === '3.4' && (
-                <div style={{ maxWidth: '1140px', margin: '0 auto', width: '100%' }}>
+                <div className="lab-sheet-view" style={{ width: '100%' }}>
                   <ElectrolysisSimulator />
 
                   <div className="modal-step-nav-split" style={{ marginTop: '2.5rem' }}>

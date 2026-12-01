@@ -920,6 +920,7 @@
   flex-direction: column;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   animation: fadeIn 0.2s ease-out;
 }
@@ -930,7 +931,9 @@
   max-width: 100vw;
   width: 100vw;
   max-height: 100vh;
+  max-height: 100dvh;
   height: 100vh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
   box-shadow: none;
@@ -1084,8 +1087,8 @@
 }
 
 .lab-sheet-view {
-  max-width: 1140px;
-  margin: 0 auto;
+  max-width: 100%;
+  margin: 0;
   width: 100%;
 }
 
