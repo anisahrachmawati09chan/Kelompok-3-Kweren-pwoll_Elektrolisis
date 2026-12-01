@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   FlaskConical,
   User,
@@ -76,6 +76,26 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   // Status & Fallback Pintar Google Login
   const [googlePopupWaiting, setGooglePopupWaiting] = useState<boolean>(false);
   const [showGoogleFallback, setShowGoogleFallback] = useState<boolean>(false);
+  const [googleFallbackEmail, setGoogleFallbackEmail] = useState<string>('');
+
+  // Tangani hasil kembalian Google Sign-In via Redirect saat halaman dimuat
+  useEffect(() => {
+    let mounted = true;
+    firebaseAuthService.handleGoogleRedirectResult().then((res) => {
+      if (!mounted || !res) return;
+      if (res.success && res.profile) {
+        setSuccessMsg(res.message);
+        setTimeout(() => {
+          onLogin(res.profile!);
+        }, 300);
+      } else if (!res.success) {
+        setErrorMsg(res.message + (res.hint ? `\n💡 ${res.hint}` : ''));
+      }
+    });
+    return () => {
+      mounted = false;
+    };
+  }, [onLogin]);
 
   // Reset form error saat berganti tab
   const handleSwitchMode = (newMode: 'login' | 'register') => {
@@ -91,21 +111,24 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   };
 
     /**
-     * Handler Masuk Cepat dengan Akun Google (Direct Google Login)
-     * Tidak tergantung pada popup browser / third-party cookies
+     * Handler Masuk Cepat dengan Email Google (tanpa popup)
      */
-    const handleDirectGoogleLogin = async (customEmail?: string, customName?: string) => {
+    const handleDirectGoogleLogin = async (customEmail?: string) => {
+      const targetEmail = (customEmail ?? googleFallbackEmail).trim();
+      if (!targetEmail || !targetEmail.includes('@')) {
+        setErrorMsg('Silakan masukkan alamat email Google yang valid (contoh: nama@gmail.com).');
+        return;
+      }
+
       setErrorMsg(null);
       setSuccessMsg(null);
       setIsLoadingGoogle(true);
 
       try {
         const targetClass = regClassName === 'Lainnya' ? regCustomClass || defaultClass : regClassName;
-        const inputId = identifier.trim();
-        const emailToUse = customEmail || (inputId.includes('@') ? inputId : (inputId ? `${inputId}@gmail.com` : (role === 'student' ? 'anisah@gmail.com' : 'rahmawati@guru.sma.belajar.id')));
-        const nameToUse = customName || (inputId && !inputId.includes('@') ? inputId : (role === 'student' ? 'Anisah Rachmawati' : 'Ibu Rahmawati, M.Pd.'));
+        const nameFromEmail = targetEmail.split('@')[0];
 
-        const res = await firebaseAuthService.loginWithGoogleDirect(emailToUse, nameToUse, role, targetClass);
+        const res = await firebaseAuthService.loginWithGoogleDirect(targetEmail, nameFromEmail, role, targetClass);
         setIsLoadingGoogle(false);
         setGooglePopupWaiting(false);
         setShowGoogleFallback(false);
@@ -122,6 +145,21 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         setIsLoadingGoogle(false);
         setGooglePopupWaiting(false);
         setErrorMsg('Gagal masuk dengan Akun Google.');
+      }
+    };
+
+    /**
+     * Handler Masuk dengan Akun Google via Halaman Redirect (tanpa popup)
+     */
+    const handleGoogleRedirectSignIn = async () => {
+      setErrorMsg(null);
+      setSuccessMsg(null);
+      setIsLoadingGoogle(true);
+      const targetClass = regClassName === 'Lainnya' ? regCustomClass || defaultClass : regClassName;
+      const res = await firebaseAuthService.loginWithGoogleRedirect(role, targetClass);
+      if (!res.success) {
+        setIsLoadingGoogle(false);
+        setErrorMsg(res.message + (res.hint ? `\n💡 ${res.hint}` : ''));
       }
     };
 
@@ -236,7 +274,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               return;
             }
             setIsLoadingEmail(false);
-            setErrorMsg(fbRes.message);
+            setErrorMsg(fbRes.message + (fbRes.hint ? `\n💡 ${fbRes.hint}` : ''));
             return;
           }
         }
@@ -549,46 +587,39 @@ return (
             border: '1.5px solid #86efac',
             display: 'flex',
             flexDirection: 'column',
-            gap: '0.45rem',
+            gap: '0.5rem',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
             <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#166534' }}>
               💡 Jendela Google tidak muncul atau popup diblokir?
             </span>
-            {isLoadingGoogle && (
-              <button
-                type="button"
-                onClick={() => {
-                  setIsLoadingGoogle(false);
-                  setGooglePopupWaiting(false);
-                }}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: '#64748b',
-                  fontSize: '0.75rem',
-                  cursor: 'pointer',
-                  textDecoration: 'underline',
-                }}
-              >
-                Tutup
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => {
+                setIsLoadingGoogle(false);
+                setGooglePopupWaiting(false);
+                setShowGoogleFallback(false);
+              }}
+              style={{
+                background: 'none',
+                border: 'none',
+                color: '#64748b',
+                fontSize: '0.75rem',
+                cursor: 'pointer',
+                textDecoration: 'underline',
+              }}
+            >
+              Tutup
+            </button>
           </div>
           <p style={{ margin: 0, fontSize: '0.775rem', color: '#15803d', lineHeight: 1.4 }}>
-            Browser seringkali memblokir popup Google. Klik tombol di bawah untuk langsung terhubung:
+            Gunakan halaman login resmi Google tanpa popup agar Anda bisa memilih akun Google apa saja:
           </p>
           <button
             type="button"
-            onClick={() =>
-              handleDirectGoogleLogin(
-                identifier.trim() || (role === 'student' ? 'anisah@gmail.com' : 'rahmawati@guru.sma.belajar.id'),
-                role === 'student' ? (identifier.trim() || 'Anisah Rachmawati') : 'Ibu Rahmawati, M.Pd.'
-              )
-            }
+            onClick={handleGoogleRedirectSignIn}
             style={{
-              marginTop: '0.25rem',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -605,12 +636,40 @@ return (
             }}
           >
             <CheckCircle2 size={16} />
-            <span>
-              {role === 'student'
-                ? `Masuk Langsung dengan Google: ${identifier.trim() || 'Anisah Rachmawati'}`
-                : 'Masuk Langsung dengan Google (Guru)'}
-            </span>
+            <span>Pilih Akun Google (Redirect)</span>
           </button>
+
+          <div style={{ display: 'flex', gap: '0.4rem', marginTop: '0.15rem' }}>
+            <input
+              type="email"
+              autoComplete="off"
+              className="login-input"
+              placeholder="Atau ketik email Google Anda..."
+              value={googleFallbackEmail}
+              onChange={(e) => {
+                setGoogleFallbackEmail(e.target.value);
+                if (errorMsg) setErrorMsg(null);
+              }}
+              style={{ padding: '0.45rem 0.7rem', fontSize: '0.8rem' }}
+            />
+            <button
+              type="button"
+              onClick={() => handleDirectGoogleLogin()}
+              style={{
+                backgroundColor: '#0f766e',
+                color: '#ffffff',
+                border: 'none',
+                borderRadius: '10px',
+                padding: '0.45rem 0.75rem',
+                fontSize: '0.78rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              Masuk
+            </button>
+          </div>
         </div>
       )}
 
@@ -620,7 +679,7 @@ return (
       </div>
 
       {/* Form Otentikasi Email & Password */}
-      <form onSubmit={handleSubmit} className="login-form">
+      <form onSubmit={handleSubmit} className="login-form" autoComplete="off">
         {errorMsg && (
           <div className="login-error-alert" role="alert">
             <span>{errorMsg}</span>
@@ -652,6 +711,7 @@ return (
               <input
                 id="login-id"
                 type="text"
+                autoComplete="off"
                 className="login-input"
                 placeholder={
                   role === 'student'
