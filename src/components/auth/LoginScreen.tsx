@@ -167,17 +167,18 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
      * Handler Masuk dengan Akun Google (Firebase Popup + Auto Fallback Handal)
      */
     const handleGoogleSignIn = async () => {
+      if (isLoadingGoogle) return;
       setErrorMsg(null);
       setSuccessMsg(null);
       setIsLoadingGoogle(true);
       setGooglePopupWaiting(false);
       setShowGoogleFallback(false);
 
-      // Jika dalam 3 detik popup belum selesai / terblokir oleh browser,
+      // Jika dalam 8 detik popup belum selesai / terblokir oleh browser,
       // aktifkan prompt alternatif agar pengguna tidak menunggu macet
       const promptTimer = setTimeout(() => {
         setGooglePopupWaiting(true);
-      }, 3000);
+      }, 8000);
 
       try {
         const targetClass = regClassName === 'Lainnya' ? regCustomClass || defaultClass : regClassName;

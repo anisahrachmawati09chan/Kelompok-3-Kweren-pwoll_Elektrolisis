@@ -18,6 +18,30 @@ const COLLECTION_USERS = 'chemverse_users';
 const COLLECTION_STUDENTS = 'chemverse_students';
 const COLLECTION_QUESTIONS = 'chemverse_questions';
 const CURRENT_QUESTIONS_BANK_VERSION = 3;
+const FIRESTORE_OP_TIMEOUT_MS = 4000;
+
+/**
+ * Menjalankan operasi Firestore dengan batas waktu agar UI/login tidak macet
+ * ketika klien sedang offline, database belum dibuat, atau koneksi WebChannel terblokir.
+ */
+function withFirestoreTimeout<T>(promise: Promise<T>, timeoutMs: number = FIRESTORE_OP_TIMEOUT_MS): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new Error(`Firestore operation timed out after ${timeoutMs}ms (client offline or unreachable)`));
+    }, timeoutMs);
+
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
+}
 
 /**
  * Layanan Sinkronisasi Cloud Firebase Firestore untuk ChemVerse
@@ -32,20 +56,22 @@ export const firebaseService = {
     if (!db || !isFirebaseConfigured) return false;
     try {
       const userRef = doc(db, COLLECTION_USERS, uid);
-      await setDoc(
-        userRef,
-        {
-          uid,
-          role: profile.role,
-          name: profile.name,
-          email: profile.email || '',
-          avatar: profile.avatar || '',
-          ...(profile.role === 'student'
-            ? { className: profile.className }
-            : { title: profile.title }),
-          updatedAt: serverTimestamp(),
-        },
-        { merge: true }
+      await withFirestoreTimeout(
+        setDoc(
+          userRef,
+          {
+            uid,
+            role: profile.role,
+            name: profile.name,
+            email: profile.email || '',
+            avatar: profile.avatar || '',
+            ...(profile.role === 'student'
+              ? { className: profile.className }
+              : { title: profile.title }),
+            updatedAt: serverTimestamp(),
+          },
+          { merge: true }
+        )
       );
       console.log(`☁️ Profil user "${profile.name}" tersimpan di Cloud Firestore.`);
       return true;
@@ -62,7 +88,7 @@ export const firebaseService = {
     if (!db || !isFirebaseConfigured) return null;
     try {
       const userRef = doc(db, COLLECTION_USERS, uid);
-      const snap = await getDoc(userRef);
+      const snap = await withFirestoreTimeout(getDoc(userRef));
       if (snap.exists()) {
         const data = snap.data();
         if (data.role === 'teacher') {
@@ -105,23 +131,25 @@ export const firebaseService = {
       const docId = student.id || `std_${student.name.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
       const studentDocRef = doc(db, COLLECTION_STUDENTS, docId);
 
-      await setDoc(
-        studentDocRef,
-        {
-          id: student.id,
-          uid: student.uid || null,
-          name: student.name,
-          className: student.className,
-          loginTime: student.loginTime,
-          score: student.score,
-          maxScore: student.maxScore,
-          status: student.status,
-          completedQuestionsCount: student.completedQuestionsCount,
-          attempts: student.attempts || [],
-          instrumentVersion: student.instrumentVersion || 'v1.0',
-          updatedAt: serverTimestamp(),
-        },
-        { merge: true }
+      await withFirestoreTimeout(
+        setDoc(
+          studentDocRef,
+          {
+            id: student.id,
+            uid: student.uid || null,
+            name: student.name,
+            className: student.className,
+            loginTime: student.loginTime,
+            score: student.score,
+            maxScore: student.maxScore,
+            status: student.status,
+            completedQuestionsCount: student.completedQuestionsCount,
+            attempts: student.attempts || [],
+            instrumentVersion: student.instrumentVersion || 'v1.0',
+            updatedAt: serverTimestamp(),
+          },
+          { merge: true }
+        )
       );
 
       console.log(`☁️ Data siswa "${student.name}" berhasil disinkronkan ke Firestore.`);
@@ -142,14 +170,12 @@ export const firebaseService = {
 
     try {
       const q = query(collection(db, COLLECTION_STUDENTS), orderBy('loginTime', 'desc'));
-      const snapshot = await getDocs(q);
+      const snapshot = await withFirestoreTimeout(getDocs(q));
 
       if (snapshot.empty) {
-        // Jika Firestore masih kosong, gunakan data lokal dan unggah ke cloud
+        // Jika Firestore masih kosong, gunakan data lokal dan unggah ke cloud di latar belakang
         const localList = studentRecordStore.getAll();
-        for (const item of localList) {
-          await this.saveStudentToCloud(item);
-        }
+        void Promise.allSettled(localList.map((item) => this.saveStudentToCloud(item)));
         return localList;
       }
 
@@ -185,11 +211,13 @@ export const firebaseService = {
 
     try {
       const bankDocRef = doc(db, COLLECTION_QUESTIONS, 'default_bank');
-      await setDoc(bankDocRef, {
-        items: questions,
-        bankVersion: CURRENT_QUESTIONS_BANK_VERSION,
-        updatedAt: serverTimestamp(),
-      });
+      await withFirestoreTimeout(
+        setDoc(bankDocRef, {
+          items: questions,
+          bankVersion: CURRENT_QUESTIONS_BANK_VERSION,
+          updatedAt: serverTimestamp(),
+        })
+      );
       console.log('☁️ Bank soal berhasil disinkronkan ke Firestore.');
       return true;
     } catch (err) {
@@ -208,7 +236,7 @@ export const firebaseService = {
 
     try {
       const bankDocRef = doc(db, COLLECTION_QUESTIONS, 'default_bank');
-      const snap = await getDoc(bankDocRef);
+      const snap = await withFirestoreTimeout(getDoc(bankDocRef));
 
       if (snap.exists()) {
         const data = snap.data();
