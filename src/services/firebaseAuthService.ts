@@ -1,5 +1,7 @@
 import {
   signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
   GoogleAuthProvider,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
@@ -98,7 +100,7 @@ let googlePopupInFlight: Promise<FirebaseAuthResult> | null = null;
  */
 export const firebaseAuthService = {
   /**
-   * Masuk atau Daftar Menggunakan Akun Google (1-Click Google Sign-In)
+   * Masuk atau Daftar Menggunakan Akun Google (1-Click Google Sign-In via Popup)
    */
   async loginWithGoogle(
     role: 'student' | 'teacher',
