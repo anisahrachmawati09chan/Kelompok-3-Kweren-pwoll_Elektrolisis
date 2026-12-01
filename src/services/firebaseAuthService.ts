@@ -52,9 +52,9 @@ function parseAuthErrorMessage(errorCode: string, defaultMsg: string): { message
       message = 'Jendela popup Google ditutup sebelum login selesai.';
       hint = 'Klik tombol Google lagi dan pilih akun Google Anda.';
       break;
-    case 'auth/popup-blocked':
+        case 'auth/popup-blocked':
       message = 'Jendela popup Google diblokir oleh browser.';
-      hint = 'Izinkan pop-up (Allow pop-ups) pada bilah alamat browser Anda untuk web ini.';
+      hint = 'Izinkan pop-up untuk localhost (di Safari: Safari → Settings → Websites → Pop-up Windows → Allow), atau coba tombol "Pilih Akun Google (Redirect)" di atas, atau buka di Chrome.';
       break;
     case 'auth/cancelled-popup-request':
       message = 'Permintaan masuk Google dibatalkan karena ada popup lain yang sedang diproses.';
@@ -91,6 +91,22 @@ function parseAuthErrorMessage(errorCode: string, defaultMsg: string): { message
 }
 
 const GOOGLE_REDIRECT_STORAGE_KEY = 'chemverse_google_redirect_pending';
+const FIRESTORE_SYNC_TIMEOUT_MS = 2500;
+
+function withTimeout<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(fallback), ms);
+    promise
+      .then((value) => {
+        clearTimeout(timer);
+        resolve(value);
+      })
+      .catch(() => {
+        clearTimeout(timer);
+        resolve(fallback);
+      });
+  });
+}
 
 function createGoogleProvider(): GoogleAuthProvider {
   const provider = new GoogleAuthProvider();
@@ -109,7 +125,12 @@ async function syncGoogleUserProfile(
   const email = user.email || '';
   const photoURL = user.photoURL || undefined;
 
-  let userProfile = await firebaseService.getUserProfile(user.uid);
+  // Jangan biarkan koneksi Firestore yang lambat menahan proses masuk setelah Google OAuth berhasil
+  let userProfile = await withTimeout(
+    firebaseService.getUserProfile(user.uid),
+    FIRESTORE_SYNC_TIMEOUT_MS,
+    null
+  );
 
   if (!userProfile) {
     if (role === 'teacher') {
@@ -129,7 +150,7 @@ async function syncGoogleUserProfile(
         avatar: photoURL,
       };
     }
-    await firebaseService.saveUserProfile(user.uid, userProfile);
+    void firebaseService.saveUserProfile(user.uid, userProfile).catch(() => {});
   }
 
   authStore.saveGoogleAccount({
@@ -142,16 +163,18 @@ async function syncGoogleUserProfile(
   });
 
   if (userProfile.role === 'student') {
-    await firebaseService.saveStudentToCloud({
-      id: `std-${user.uid.slice(0, 8)}`,
-      name: userProfile.name,
-      className: userProfile.className,
-      loginTime: new Date().toISOString().replace('T', ' ').slice(0, 16),
-      score: 0,
-      maxScore: 4,
-      status: 'Sedang Belajar',
-      completedQuestionsCount: 0,
-    });
+    void firebaseService
+      .saveStudentToCloud({
+        id: `std-${user.uid.slice(0, 8)}`,
+        name: userProfile.name,
+        className: userProfile.className,
+        loginTime: new Date().toISOString().replace('T', ' ').slice(0, 16),
+        score: 0,
+        maxScore: 4,
+        status: 'Sedang Belajar',
+        completedQuestionsCount: 0,
+      })
+      .catch(() => {});
 
     return {
       success: true,
@@ -231,6 +254,9 @@ export const firebaseAuthService = {
       await signInWithRedirect(auth, provider);
       return { success: true, message: 'Mengalihkan ke halaman login Google...' };
     } catch (error: unknown) {
+      if (typeof window !== 'undefined' && window.sessionStorage) {
+        sessionStorage.removeItem(GOOGLE_REDIRECT_STORAGE_KEY);
+      }
       const err = error as { code?: string; message?: string };
       const errInfo = parseAuthErrorMessage(err.code || '', err.message || 'Gagal mengalihkan ke Google.');
       return {
@@ -248,28 +274,48 @@ export const firebaseAuthService = {
   async handleGoogleRedirectResult(): Promise<FirebaseAuthResult | null> {
     if (!auth || !isFirebaseConfigured) return null;
 
-    try {
-      const credential = await getRedirectResult(auth);
-      if (!credential?.user) return null;
+    let role: 'student' | 'teacher' = 'student';
+    let defaultClass = 'Kelas 12 IPA 1';
+    let hadPendingRedirect = false;
 
-      let role: 'student' | 'teacher' = 'student';
-      let defaultClass = 'Kelas 12 IPA 1';
-
-      if (typeof window !== 'undefined' && window.sessionStorage) {
-        const raw = sessionStorage.getItem(GOOGLE_REDIRECT_STORAGE_KEY);
-        if (raw) {
-          try {
-            const parsed = JSON.parse(raw) as { role?: 'student' | 'teacher'; defaultClass?: string };
-            if (parsed.role === 'teacher' || parsed.role === 'student') role = parsed.role;
-            if (parsed.defaultClass) defaultClass = parsed.defaultClass;
-          } catch {
-            // abaikan JSON rusak
-          }
-          sessionStorage.removeItem(GOOGLE_REDIRECT_STORAGE_KEY);
+    if (typeof window !== 'undefined' && window.sessionStorage) {
+      const raw = sessionStorage.getItem(GOOGLE_REDIRECT_STORAGE_KEY);
+      if (raw) {
+        hadPendingRedirect = true;
+        try {
+          const parsed = JSON.parse(raw) as { role?: 'student' | 'teacher'; defaultClass?: string };
+          if (parsed.role === 'teacher' || parsed.role === 'student') role = parsed.role;
+          if (parsed.defaultClass) defaultClass = parsed.defaultClass;
+        } catch {
+          // abaikan JSON rusak
         }
       }
+    }
 
-      return await syncGoogleUserProfile(credential.user, role, defaultClass);
+    try {
+      if (typeof auth.authStateReady === 'function') {
+        await auth.authStateReady();
+      }
+      const credential = await getRedirectResult(auth);
+      const user = credential?.user ?? (hadPendingRedirect ? auth.currentUser : null);
+
+      if (typeof window !== 'undefined' && window.sessionStorage && hadPendingRedirect) {
+        sessionStorage.removeItem(GOOGLE_REDIRECT_STORAGE_KEY);
+      }
+
+      if (!user) {
+        if (hadPendingRedirect) {
+          return {
+            success: false,
+            code: 'auth/redirect-blocked',
+            message: 'Sesi login Google Redirect tidak terbaca oleh browser.',
+            hint: 'Browser seperti Safari memblokir penyimpanan lintas-domain (Prevent Cross-Site Tracking) saat kembali dari firebaseapp.com ke localhost. Izinkan Pop-up untuk localhost lalu pakai tombol "Lanjutkan dengan Google", atau gunakan browser Chrome.',
+          };
+        }
+        return null;
+      }
+
+      return await syncGoogleUserProfile(user, role, defaultClass);
     } catch (error: unknown) {
       if (typeof window !== 'undefined' && window.sessionStorage) {
         sessionStorage.removeItem(GOOGLE_REDIRECT_STORAGE_KEY);

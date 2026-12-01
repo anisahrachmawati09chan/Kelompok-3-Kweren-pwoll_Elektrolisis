@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   FlaskConical,
   User,
@@ -78,6 +78,20 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   const [showGoogleFallback, setShowGoogleFallback] = useState<boolean>(false);
   const [googleFallbackEmail, setGoogleFallbackEmail] = useState<string>('');
 
+  const onLoginRef = useRef(onLogin);
+  useEffect(() => {
+    onLoginRef.current = onLogin;
+  }, [onLogin]);
+  const googleAttemptRef = useRef<number>(0);
+  const promptTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearPromptTimer = () => {
+    if (promptTimerRef.current) {
+      clearTimeout(promptTimerRef.current);
+      promptTimerRef.current = null;
+    }
+  };
+
   // Tangani hasil kembalian Google Sign-In via Redirect saat halaman dimuat
   useEffect(() => {
     let mounted = true;
@@ -86,16 +100,18 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       if (res.success && res.profile) {
         setSuccessMsg(res.message);
         setTimeout(() => {
-          onLogin(res.profile!);
+          onLoginRef.current(res.profile!);
         }, 300);
       } else if (!res.success) {
         setErrorMsg(res.message + (res.hint ? `\n💡 ${res.hint}` : ''));
+        setShowGoogleFallback(true);
       }
     });
     return () => {
       mounted = false;
+      clearPromptTimer();
     };
-  }, [onLogin]);
+  }, []);
 
   // Reset form error saat berganti tab
   const handleSwitchMode = (newMode: 'login' | 'register') => {
@@ -149,9 +165,23 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     };
 
     /**
+     * Batalkan proses popup Google yang terhambat dan tampilkan opsi alternatif
+     */
+    const handleCancelGoogleSignIn = () => {
+      googleAttemptRef.current += 1;
+      clearPromptTimer();
+      setIsLoadingGoogle(false);
+      setGooglePopupWaiting(false);
+      setShowGoogleFallback(true);
+    };
+
+    /**
      * Handler Masuk dengan Akun Google via Halaman Redirect (tanpa popup)
      */
     const handleGoogleRedirectSignIn = async () => {
+      googleAttemptRef.current += 1;
+      clearPromptTimer();
+      setGooglePopupWaiting(false);
       setErrorMsg(null);
       setSuccessMsg(null);
       setIsLoadingGoogle(true);
@@ -159,6 +189,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       const res = await firebaseAuthService.loginWithGoogleRedirect(role, targetClass);
       if (!res.success) {
         setIsLoadingGoogle(false);
+        setShowGoogleFallback(true);
         setErrorMsg(res.message + (res.hint ? `\n💡 ${res.hint}` : ''));
       }
     };
@@ -167,6 +198,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
      * Handler Masuk dengan Akun Google (Firebase Popup + Auto Fallback Handal)
      */
     const handleGoogleSignIn = async () => {
+      const attemptId = ++googleAttemptRef.current;
+      clearPromptTimer();
       setErrorMsg(null);
       setSuccessMsg(null);
       setIsLoadingGoogle(true);
@@ -175,15 +208,18 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 
       // Jika dalam 3 detik popup belum selesai / terblokir oleh browser,
       // aktifkan prompt alternatif agar pengguna tidak menunggu macet
-      const promptTimer = setTimeout(() => {
-        setGooglePopupWaiting(true);
+      promptTimerRef.current = setTimeout(() => {
+        if (googleAttemptRef.current === attemptId) {
+          setGooglePopupWaiting(true);
+        }
       }, 3000);
 
       try {
         const targetClass = regClassName === 'Lainnya' ? regCustomClass || defaultClass : regClassName;
         const res = await firebaseAuthService.loginWithGoogle(role, targetClass);
 
-        clearTimeout(promptTimer);
+        if (googleAttemptRef.current !== attemptId) return;
+        clearPromptTimer();
         setGooglePopupWaiting(false);
 
         if (res.success && res.profile) {
@@ -197,18 +233,21 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           setShowGoogleFallback(true);
         }
       } catch (err: unknown) {
-        clearTimeout(promptTimer);
+        if (googleAttemptRef.current !== attemptId) return;
+        clearPromptTimer();
         setGooglePopupWaiting(false);
         setShowGoogleFallback(true);
         const e = err as { code?: string; message?: string };
         if (e?.code === 'auth/popup-closed-by-user' || e?.code === 'auth/cancelled-popup-request') {
-          setErrorMsg('Popup Google ditutup. Anda dapat mencoba lagi atau gunakan Masuk Cepat Google di bawah.');
+          setErrorMsg('Popup Google ditutup. Anda dapat mencoba lagi atau gunakan opsi Google di bawah.');
         } else {
-          setErrorMsg('Jendela popup Google terhambat oleh browser. Gunakan opsi Masuk Langsung di bawah:');
+          setErrorMsg('Jendela popup Google terhambat oleh browser. Gunakan opsi di bawah atau izinkan pop-up:');
         }
       } finally {
-        clearTimeout(promptTimer);
-        setIsLoadingGoogle(false);
+        if (googleAttemptRef.current === attemptId) {
+          clearPromptTimer();
+          setIsLoadingGoogle(false);
+        }
       }
     };
 
@@ -542,9 +581,9 @@ return (
       <button
         type="button"
         className="google-auth-btn"
-        onClick={handleGoogleSignIn}
-        disabled={isLoadingGoogle || isLoadingEmail}
-        title={isLoadingGoogle ? 'Sedang menghubungkan ke Google...' : `Masuk cepat dengan Akun Google (${role === 'student' ? 'Siswa' : 'Guru'})`}
+        onClick={isLoadingGoogle ? handleCancelGoogleSignIn : handleGoogleSignIn}
+        disabled={isLoadingEmail}
+        title={isLoadingGoogle ? 'Klik untuk membatalkan proses login Google' : `Masuk cepat dengan Akun Google (${role === 'student' ? 'Siswa' : 'Guru'})`}
       >
         {isLoadingGoogle ? (
           <Loader2 size={19} className="animate-spin text-primary" />
@@ -597,8 +636,7 @@ return (
             <button
               type="button"
               onClick={() => {
-                setIsLoadingGoogle(false);
-                setGooglePopupWaiting(false);
+                handleCancelGoogleSignIn();
                 setShowGoogleFallback(false);
               }}
               style={{
@@ -673,6 +711,20 @@ return (
         </div>
       )}
 
+      {/* Pesan Error & Sukses (selalu terlihat untuk Google maupun Form Email) */}
+      {errorMsg && (
+        <div className="login-error-alert" role="alert">
+          <span>{errorMsg}</span>
+        </div>
+      )}
+
+      {successMsg && (
+        <div className="login-success-alert" role="alert">
+          <CheckCircle2 size={16} />
+          <span>{successMsg}</span>
+        </div>
+      )}
+
       {/* Pemisah Garis Estetik */}
       <div className="auth-divider">
         <span>atau {authMode === 'login' ? 'masuk' : 'daftar'} dengan email & kata sandi</span>
@@ -680,18 +732,6 @@ return (
 
       {/* Form Otentikasi Email & Password */}
       <form onSubmit={handleSubmit} className="login-form" autoComplete="off">
-        {errorMsg && (
-          <div className="login-error-alert" role="alert">
-            <span>{errorMsg}</span>
-          </div>
-        )}
-
-        {successMsg && (
-          <div className="login-success-alert" role="alert">
-            <CheckCircle2 size={16} />
-            <span>{successMsg}</span>
-          </div>
-        )}
 
         {/* ==========================================================
               A. TAMPILAN FORM MASUK (LOGIN)
