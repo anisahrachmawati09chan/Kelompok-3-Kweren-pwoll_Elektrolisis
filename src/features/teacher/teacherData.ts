@@ -39,6 +39,7 @@ export interface TeacherQuestion {
   content: string;
   status: 'answered' | 'waiting';
   createdAt: string;
+  createdAtMs?: number;
   replies: QuestionReply[];
   likes: number;
   pinned?: boolean;
@@ -214,6 +215,23 @@ export function saveQuestions(questions: TeacherQuestion[]): void {
   } catch (err) {
     console.warn('Gagal menyimpan pertanyaan guru ke localStorage:', err);
   }
+}
+
+/**
+ * Mencocokkan nama akun guru yang sedang login dengan daftar guru pengampu di TEACHERS_LIST
+ */
+export function matchTeacherIdByName(name: string): string | null {
+  const normalized = name.trim().toLowerCase();
+  if (!normalized) return null;
+
+  const matched = TEACHERS_LIST.find((t) => {
+    const tName = t.name.toLowerCase();
+    // Cocokkan nama penuh atau nama inti tanpa gelar
+    const coreTarget = tName.split(',')[0].replace(/^(dra\.|hj\.|dr\.|ir\.|prof\.)\s*/gi, '').trim();
+    return tName === normalized || (coreTarget.length >= 4 && normalized.includes(coreTarget));
+  });
+
+  return matched ? matched.id : null;
 }
 
 /**

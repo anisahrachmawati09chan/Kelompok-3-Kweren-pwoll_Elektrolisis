@@ -15,6 +15,12 @@ import { LearningHistoryView } from './features/history/LearningHistoryView';
 import { VirtualLabModal } from './features/virtualLab/VirtualLabModal';
 import { LoginScreen } from './components/auth/LoginScreen';
 import { TeacherDashboard } from './features/teacher/TeacherDashboard';
+import type { TeacherQuestion } from './features/teacher/teacherData';
+import {
+  getSavedQuestions,
+  saveQuestions as saveTeacherQuestionsLocal,
+  STORAGE_KEY_TEACHER_QUESTIONS,
+} from './features/teacher/teacherData';
 import type { UserProfile, StudentRecord } from './utils/studentRecords';
 import { studentRecordStore } from './utils/studentRecords';
 import type { QuizQuestion } from './data/questionsData';
@@ -49,11 +55,21 @@ function App() {
   // State tampilan khusus guru: 'dashboard' atau 'student_preview'
   const [teacherViewMode, setTeacherViewMode] = useState<'dashboard' | 'student_preview'>('dashboard');
 
+  // State tab aktif di TeacherDashboard
+  const [teacherDashboardTab, setTeacherDashboardTab] = useState<
+    'students' | 'questions' | 'student_questions'
+  >('students');
+
   // State daftar siswa dan skor latihan
   const [students, setStudents] = useState<StudentRecord[]>(() => studentRecordStore.getAll());
 
   // State bank soal kuis dinamis
   const [questions, setQuestions] = useState<QuizQuestion[]>(() => questionStore.getQuestions());
+
+  // State pertanyaan diskusi siswa ke guru (Tanya Guru)
+  const [teacherQuestions, setTeacherQuestions] = useState<TeacherQuestion[]>(() =>
+    getSavedQuestions()
+  );
 
   // State tab sidebar beranda siswa
   const [activeTab, setActiveTab] = useState<string>('home');
@@ -102,6 +118,11 @@ function App() {
         if (isMounted && cloudQuestions && cloudQuestions.length > 0) {
           setQuestions(cloudQuestions);
         }
+
+        const cloudTeacherQuestions = await firebaseService.fetchTeacherQuestionsFromCloud();
+        if (isMounted && cloudTeacherQuestions && cloudTeacherQuestions.length > 0) {
+          setTeacherQuestions(cloudTeacherQuestions);
+        }
       } catch (err) {
         console.warn('Gagal memuat data awal dari Firestore:', err);
       }
@@ -112,6 +133,26 @@ function App() {
     return () => {
       isMounted = false;
     };
+  }, []);
+
+  /**
+   * Sinkronisasi pertanyaan diskusi siswa antar tab browser (mode lokal)
+   */
+  useEffect(() => {
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === STORAGE_KEY_TEACHER_QUESTIONS && e.newValue) {
+        try {
+          const parsed = JSON.parse(e.newValue);
+          if (Array.isArray(parsed)) {
+            setTeacherQuestions(parsed);
+          }
+        } catch {
+          // Abaikan JSON tidak valid
+        }
+      }
+    };
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
   }, []);
 
   /**
@@ -244,6 +285,8 @@ function App() {
       setStudents(cloudStudents);
       const cloudQuestions = await firebaseService.fetchQuestionsFromCloud();
       setQuestions(cloudQuestions);
+      const cloudTeacherQuestions = await firebaseService.fetchTeacherQuestionsFromCloud();
+      setTeacherQuestions(cloudTeacherQuestions);
       // S2-03-06: Periksa apakah data benar-benar dari cloud atau dari fallback lokal
       const isOnline = typeof navigator !== 'undefined' && navigator.onLine;
       if (isOnline) {
@@ -261,6 +304,42 @@ function App() {
     setIsLabSheetOpen(true);
   };
 
+  /**
+   * Handler Pertanyaan Diskusi Siswa -> Guru (Simpan lokal + sinkron Cloud Firestore)
+   */
+  const handleAddTeacherQuestion = (newQuestion: TeacherQuestion) => {
+    setTeacherQuestions((prev) => {
+      const updated = [newQuestion, ...prev];
+      saveTeacherQuestionsLocal(updated);
+      return updated;
+    });
+    if (isFirebaseConfigured) {
+      firebaseService.saveTeacherQuestionToCloud(newQuestion);
+    }
+  };
+
+  const handleUpdateTeacherQuestion = (updatedQuestion: TeacherQuestion) => {
+    setTeacherQuestions((prev) => {
+      const updated = prev.map((q) => (q.id === updatedQuestion.id ? updatedQuestion : q));
+      saveTeacherQuestionsLocal(updated);
+      return updated;
+    });
+    if (isFirebaseConfigured) {
+      firebaseService.saveTeacherQuestionToCloud(updatedQuestion);
+    }
+  };
+
+  const handleDeleteTeacherQuestion = (questionId: string) => {
+    setTeacherQuestions((prev) => {
+      const updated = prev.filter((q) => q.id !== questionId);
+      saveTeacherQuestionsLocal(updated);
+      return updated;
+    });
+    if (isFirebaseConfigured) {
+      firebaseService.deleteTeacherQuestionFromCloud(questionId);
+    }
+  };
+
   // 1. JIKA BELUM LOGIN: Tampilkan Layar Pilihan Masuk (Siswa / Guru)
   if (!userProfile) {
     return <LoginScreen onLogin={handleLogin} defaultClass="Kelas 12 IPA 1" />;
@@ -276,6 +355,11 @@ function App() {
           questions={questions}
           onSaveQuestions={handleSaveQuestions}
           onResetQuestions={handleResetQuestions}
+          studentQuestions={teacherQuestions}
+          onUpdateStudentQuestion={handleUpdateTeacherQuestion}
+          onDeleteStudentQuestion={handleDeleteTeacherQuestion}
+          activeTab={teacherDashboardTab}
+          onTabChange={setTeacherDashboardTab}
           onOpenStudentView={() => setTeacherViewMode('student_preview')}
           onLogout={handleLogout}
           isFirebaseConnected={isFirebaseConfigured}
@@ -353,10 +437,18 @@ function App() {
         {activeTab === 'discuss' ? (
           <AskTeacherView
             studentProfile={userProfile}
+            questions={teacherQuestions}
+            onAddQuestion={handleAddTeacherQuestion}
+            onUpdateQuestion={handleUpdateTeacherQuestion}
             onBackToHome={() => setActiveTab('home')}
             onOpenHelp={() => setIsContactModalOpen(true)}
             onOpenTeacherDashboard={
-              userProfile.role === 'teacher' ? () => setTeacherViewMode('dashboard') : undefined
+              userProfile.role === 'teacher'
+                ? () => {
+                    setTeacherDashboardTab('student_questions');
+                    setTeacherViewMode('dashboard');
+                  }
+                : undefined
             }
           />
         ) : activeTab === 'reference' ? (

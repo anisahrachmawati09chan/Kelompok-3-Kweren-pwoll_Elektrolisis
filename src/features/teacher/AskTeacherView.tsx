@@ -22,12 +22,14 @@ import {
   TOPIC_OPTIONS,
   getSavedQuestions,
   saveQuestions,
-  generateTeacherResponse,
   type TeacherQuestion,
 } from './teacherData';
 
 interface AskTeacherViewProps {
   studentProfile: StudentProfile | UserProfile;
+  questions?: TeacherQuestion[];
+  onAddQuestion?: (newQuestion: TeacherQuestion) => void;
+  onUpdateQuestion?: (updatedQuestion: TeacherQuestion) => void;
   onBackToHome: () => void;
   initialTopic?: string;
   onOpenHelp?: () => void;
@@ -45,12 +47,18 @@ interface AskTeacherViewProps {
  */
 export const AskTeacherView: React.FC<AskTeacherViewProps> = ({
   studentProfile,
+  questions: controlledQuestions,
+  onAddQuestion,
+  onUpdateQuestion,
   onBackToHome,
   initialTopic,
   onOpenTeacherDashboard,
 }) => {
-  // State pertanyaan tersimpan
-  const [questions, setQuestions] = useState<TeacherQuestion[]>(() => getSavedQuestions());
+  // State pertanyaan tersimpan (mendukung controlled dari App.tsx maupun fallback lokal)
+  const [localQuestions, setLocalQuestions] = useState<TeacherQuestion[]>(() =>
+    getSavedQuestions()
+  );
+  const questions = controlledQuestions ?? localQuestions;
 
   // State tampilan form pertanyaan baru (toggle)
   const [isFormOpen, setIsFormOpen] = useState<boolean>(!!initialTopic);
@@ -68,6 +76,7 @@ export const AskTeacherView: React.FC<AskTeacherViewProps> = ({
   // State pencarian & filter
   const [searchFilter, setSearchFilter] = useState<string>('');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
+  const [teacherFilter, setTeacherFilter] = useState<string>('all');
   const [sortFilter, setSortFilter] = useState<'newest' | 'popular'>('newest');
 
   // State thread yang sedang dibuka detailnya (accordion)
@@ -81,10 +90,12 @@ export const AskTeacherView: React.FC<AskTeacherViewProps> = ({
   // Ref textarea untuk sisip simbol kimia
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  // Simpan ke localStorage setiap ada perubahan pertanyaan
+  // Simpan ke localStorage saat mode uncontrolled
   useEffect(() => {
-    saveQuestions(questions);
-  }, [questions]);
+    if (!controlledQuestions) {
+      saveQuestions(localQuestions);
+    }
+  }, [controlledQuestions, localQuestions]);
 
   const triggerToast = (msg: string) => {
     setToastMessage(msg);
@@ -137,9 +148,15 @@ export const AskTeacherView: React.FC<AskTeacherViewProps> = ({
    * Tambah Like / Bermanfaat
    */
   const handleLike = (questionId: string) => {
-    setQuestions((prev) =>
-      prev.map((q) => (q.id === questionId ? { ...q, likes: q.likes + 1 } : q))
-    );
+    const target = questions.find((q) => q.id === questionId);
+    if (!target) return;
+    const updated = { ...target, likes: target.likes + 1 };
+
+    if (onUpdateQuestion) {
+      onUpdateQuestion(updated);
+    } else {
+      setLocalQuestions((prev) => prev.map((q) => (q.id === questionId ? updated : q)));
+    }
     triggerToast('Terima kasih atas tanggapan Anda! Pertanyaan ditandai Bermanfaat.');
   };
 
@@ -178,43 +195,23 @@ export const AskTeacherView: React.FC<AskTeacherViewProps> = ({
       content: questionBody.trim(),
       status: 'waiting',
       createdAt: dateFormatted,
+      createdAtMs: now.getTime(),
       likes: 1,
       replies: [],
     };
 
-    setQuestions((prev) => [newQuestion, ...prev]);
+    if (onAddQuestion) {
+      onAddQuestion(newQuestion);
+    } else {
+      setLocalQuestions((prev) => [newQuestion, ...prev]);
+    }
     setQuestionTitle('');
     setQuestionBody('');
     setIsSubmitting(false);
     setIsFormOpen(false);
     triggerToast(
-      `Pertanyaan Anda berhasil dikirim ke ${targetTeacher.name}! Menunggu tanggapan bimbingan...`
+      `Pertanyaan Anda berhasil dikirim ke ${targetTeacher.name}! Menunggu tanggapan di Panel Guru.`
     );
-
-    // Simulasi respons cerdas guru kimia setelah beberapa detik
-    setTimeout(() => {
-      const teacherReply = generateTeacherResponse(
-        targetTeacher,
-        studentProfile.name,
-        newQuestion.topic,
-        newQuestion.content
-      );
-
-      setQuestions((currentQuestions) =>
-        currentQuestions.map((q) => {
-          if (q.id === newQuestionId) {
-            return {
-              ...q,
-              status: 'answered',
-              replies: [...q.replies, teacherReply],
-            };
-          }
-          return q;
-        })
-      );
-
-      triggerToast(`${targetTeacher.name} telah memberikan penjelasan dan rumus pembahasan!`);
-    }, 3800);
   };
 
   /**
@@ -224,43 +221,52 @@ export const AskTeacherView: React.FC<AskTeacherViewProps> = ({
     const text = replyTexts[questionId];
     if (!text || !text.trim()) return;
 
+    const target = questions.find((q) => q.id === questionId);
+    if (!target) return;
+
     const now = new Date();
     const timeFormatted = `${String(now.getHours()).padStart(2, '0')}:${String(
       now.getMinutes()
     ).padStart(2, '0')} WIB`;
 
+    const isTeacherSender = studentProfile.role === 'teacher';
     const newReply = {
       id: 'rep-' + Date.now(),
-      senderType: (studentProfile.role === 'teacher' ? 'teacher' : 'student') as
-        | 'teacher'
-        | 'student',
+      senderType: (isTeacherSender ? 'teacher' : 'student') as 'teacher' | 'student',
       senderName: studentProfile.name,
       senderRole: authorClass,
       timestamp: `Hari ini, ${timeFormatted}`,
       content: text.trim(),
     };
 
-    setQuestions((prev) =>
-      prev.map((q) => {
-        if (q.id === questionId) {
-          return {
-            ...q,
-            replies: [...q.replies, newReply],
-          };
-        }
-        return q;
-      })
-    );
+    const updated: TeacherQuestion = {
+      ...target,
+      status: isTeacherSender ? 'answered' : target.status,
+      replies: [...target.replies, newReply],
+    };
+
+    if (onUpdateQuestion) {
+      onUpdateQuestion(updated);
+    } else {
+      setLocalQuestions((prev) => prev.map((q) => (q.id === questionId ? updated : q)));
+    }
 
     setReplyTexts((prev) => ({ ...prev, [questionId]: '' }));
     triggerToast('Tanggapan Anda berhasil ditambahkan ke ruang diskusi!');
   };
+
+  const waitingCount = questions.filter((q) => q.status === 'waiting').length;
 
   // Filter & Urutkan Pertanyaan
   const filteredQuestions = questions
     .filter((q) => {
       // Filter Kategori
       if (categoryFilter !== 'all' && q.topic !== categoryFilter) {
+        return false;
+      }
+
+      // Filter Guru Tujuan
+      if (teacherFilter !== 'all' && q.teacherId !== teacherFilter) {
         return false;
       }
 
@@ -271,7 +277,8 @@ export const AskTeacherView: React.FC<AskTeacherViewProps> = ({
         const matchContent = q.content.toLowerCase().includes(query);
         const matchTopic = q.topic.toLowerCase().includes(query);
         const matchAuthor = q.studentName.toLowerCase().includes(query);
-        return matchTitle || matchContent || matchTopic || matchAuthor;
+        const matchTeacher = q.teacherName.toLowerCase().includes(query);
+        return matchTitle || matchContent || matchTopic || matchAuthor || matchTeacher;
       }
 
       return true;
@@ -326,13 +333,15 @@ export const AskTeacherView: React.FC<AskTeacherViewProps> = ({
               if (onOpenTeacherDashboard) {
                 onOpenTeacherDashboard();
               } else {
-                triggerToast('Panel Moderasi Guru: Semua pertanyaan terpantau aktif oleh pengampu kimia.');
+                triggerToast(
+                  `Panel Moderasi Guru: ${waitingCount} pertanyaan sedang menunggu tanggapan guru pengampu.`
+                );
               }
             }}
             title="Buka Panel Moderasi Guru"
           >
             <ShieldCheck size={16} />
-            <span>Panel Moderasi Guru (0)</span>
+            <span>Panel Moderasi Guru ({waitingCount})</span>
           </button>
 
           <button
@@ -504,6 +513,21 @@ export const AskTeacherView: React.FC<AskTeacherViewProps> = ({
         </div>
 
         <div className="tg-dropdowns-group">
+          {/* Dropdown Guru Tujuan */}
+          <select
+            className="tg-select"
+            value={teacherFilter}
+            onChange={(e) => setTeacherFilter(e.target.value)}
+            title="Filter berdasarkan guru pengampu tujuan"
+          >
+            <option value="all">Semua Guru Pengampu</option>
+            {TEACHERS_LIST.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name}
+              </option>
+            ))}
+          </select>
+
           {/* Dropdown Kategori Modul */}
           <select
             className="tg-select"
@@ -561,8 +585,19 @@ export const AskTeacherView: React.FC<AskTeacherViewProps> = ({
               <article key={q.id} className="tg-thread-card">
                 {/* Header Kartu: Badges Kiri & Info Penulis Kanan */}
                 <div className="tg-card-header">
-                  <div className="tg-card-badges">
+                  <div className="tg-card-badges" style={{ flexWrap: 'wrap' }}>
                     <span className="badge-kategori-chip">{q.topic}</span>
+                    <span className="badge-teacher-target-chip">
+                      <GraduationCap size={12} />
+                      <span>Ke: {q.teacherName}</span>
+                    </span>
+                    <span
+                      className={`thread-status-badge ${
+                        q.status === 'answered' ? 'answered' : 'waiting'
+                      }`}
+                    >
+                      <span>{q.status === 'answered' ? 'Dijawab Guru' : 'Menunggu Guru'}</span>
+                    </span>
                     {q.pinned && (
                       <span className="badge-pinned-chip">
                         <Pin size={12} />

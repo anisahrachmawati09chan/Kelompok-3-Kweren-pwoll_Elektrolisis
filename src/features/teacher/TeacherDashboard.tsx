@@ -17,10 +17,24 @@ import {
   Save,
   Cloud,
   RefreshCw,
+  MessageCircleQuestion,
+  Send,
+  Pin,
+  Sparkles,
+  GraduationCap,
 } from 'lucide-react';
 import type { TeacherProfile, StudentRecord } from '../../utils/studentRecords';
 import { exportStudentsToExcel } from '../../utils/studentRecords';
 import type { QuizQuestion, MultipleChoiceQuestion, OptionItem } from '../../data/questionsData';
+import {
+  TEACHERS_LIST,
+  generateTeacherResponse,
+  matchTeacherIdByName,
+  type TeacherQuestion,
+  type QuestionReply,
+} from './teacherData';
+
+export type TeacherDashboardTab = 'students' | 'questions' | 'student_questions';
 
 interface TeacherDashboardProps {
   teacherProfile: TeacherProfile;
@@ -28,6 +42,11 @@ interface TeacherDashboardProps {
   questions: QuizQuestion[];
   onSaveQuestions: (newQuestions: QuizQuestion[]) => void;
   onResetQuestions: () => void;
+  studentQuestions?: TeacherQuestion[];
+  onUpdateStudentQuestion?: (updated: TeacherQuestion) => void;
+  onDeleteStudentQuestion?: (questionId: string) => void;
+  activeTab?: TeacherDashboardTab;
+  onTabChange?: (tab: TeacherDashboardTab) => void;
   onOpenStudentView: () => void;
   onLogout: () => void;
   isFirebaseConnected?: boolean;
@@ -49,14 +68,131 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
   questions,
   onSaveQuestions,
   onResetQuestions,
+  studentQuestions = [],
+  onUpdateStudentQuestion,
+  onDeleteStudentQuestion,
+  activeTab: controlledTab,
+  onTabChange,
   onOpenStudentView,
   onLogout,
   isFirebaseConnected = false,
   onSyncCloud,
 }) => {
-  const [activeTab, setActiveTab] = useState<'students' | 'questions'>('students');
+  const [internalTab, setInternalTab] = useState<TeacherDashboardTab>('students');
+  const activeTab = controlledTab ?? internalTab;
+  const setActiveTab = (tab: TeacherDashboardTab) => {
+    if (onTabChange) {
+      onTabChange(tab);
+    } else {
+      setInternalTab(tab);
+    }
+  };
+
   const [searchStudent, setSearchStudent] = useState<string>('');
   const [selectedClassFilter, setSelectedClassFilter] = useState<string>('Semua');
+
+  // State Tab Pertanyaan Siswa (Tanya Guru)
+  const [searchAsk, setSearchAsk] = useState<string>('');
+  const [teacherFilter, setTeacherFilter] = useState<string>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'waiting' | 'answered'>('all');
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
+  const [formulaDrafts, setFormulaDrafts] = useState<Record<string, string>>({});
+
+  const matchedTeacherId = matchTeacherIdByName(teacherProfile.name);
+  const waitingQuestionsCount = studentQuestions.filter((q) => q.status === 'waiting').length;
+  const answeredQuestionsCount = studentQuestions.filter((q) => q.status === 'answered').length;
+  const myQuestionsCount = matchedTeacherId
+    ? studentQuestions.filter((q) => q.teacherId === matchedTeacherId).length
+    : 0;
+
+  const filteredStudentQuestions = studentQuestions
+    .filter((q) => {
+      if (teacherFilter === 'mine' && matchedTeacherId && q.teacherId !== matchedTeacherId) {
+        return false;
+      }
+      if (teacherFilter !== 'all' && teacherFilter !== 'mine' && q.teacherId !== teacherFilter) {
+        return false;
+      }
+      if (statusFilter !== 'all' && q.status !== statusFilter) {
+        return false;
+      }
+      if (searchAsk.trim()) {
+        const query = searchAsk.toLowerCase();
+        return (
+          q.title.toLowerCase().includes(query) ||
+          q.content.toLowerCase().includes(query) ||
+          q.topic.toLowerCase().includes(query) ||
+          q.studentName.toLowerCase().includes(query) ||
+          q.teacherName.toLowerCase().includes(query)
+        );
+      }
+      return true;
+    })
+    .sort((a, b) => {
+      if (a.status !== b.status) return a.status === 'waiting' ? -1 : 1;
+      if (Boolean(a.pinned) !== Boolean(b.pinned)) return a.pinned ? -1 : 1;
+      return (b.createdAtMs ?? 0) - (a.createdAtMs ?? 0);
+    });
+
+  const handleSendTeacherReply = (q: TeacherQuestion) => {
+    const content = (replyDrafts[q.id] || '').trim();
+    if (!content || !onUpdateStudentQuestion) return;
+
+    const now = new Date();
+    const timeFormatted = `${String(now.getHours()).padStart(2, '0')}:${String(
+      now.getMinutes()
+    ).padStart(2, '0')} WIB`;
+    const formulaText = (formulaDrafts[q.id] || '').trim();
+
+    const newReply: QuestionReply = {
+      id: 'rep-' + Date.now(),
+      senderType: 'teacher',
+      senderName: teacherProfile.name,
+      senderRole: teacherProfile.title || 'Guru Kimia Pengampu',
+      content,
+      timestamp: `Hari ini, ${timeFormatted}`,
+      ...(formulaText ? { formulaNotes: formulaText } : {}),
+    };
+
+    onUpdateStudentQuestion({
+      ...q,
+      status: 'answered',
+      replies: [...(q.replies || []), newReply],
+    });
+
+    setReplyDrafts((prev) => ({ ...prev, [q.id]: '' }));
+    setFormulaDrafts((prev) => ({ ...prev, [q.id]: '' }));
+  };
+
+  const handleFillSuggestedDraft = (q: TeacherQuestion) => {
+    const targetTeacher =
+      TEACHERS_LIST.find((t) => t.id === q.teacherId) || TEACHERS_LIST[0];
+    const suggestion = generateTeacherResponse(
+      { ...targetTeacher, name: teacherProfile.name, title: teacherProfile.title },
+      q.studentName,
+      q.topic,
+      q.content
+    );
+    setReplyDrafts((prev) => ({ ...prev, [q.id]: suggestion.content }));
+    if (suggestion.formulaNotes) {
+      setFormulaDrafts((prev) => ({ ...prev, [q.id]: suggestion.formulaNotes || '' }));
+    }
+  };
+
+  const handleTogglePinQuestion = (q: TeacherQuestion) => {
+    if (!onUpdateStudentQuestion) return;
+    onUpdateStudentQuestion({
+      ...q,
+      pinned: !q.pinned,
+    });
+  };
+
+  const handleRemoveStudentQuestion = (q: TeacherQuestion) => {
+    if (!onDeleteStudentQuestion) return;
+    if (confirm(`Hapus pertanyaan "${q.title}" dari ${q.studentName}?`)) {
+      onDeleteStudentQuestion(q.id);
+    }
+  };
 
   // State Modal Tambah / Edit Soal
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
@@ -282,6 +418,18 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
         >
           <Edit3 size={18} />
           <span>Kelola Soal Latihan ({questions.length})</span>
+        </button>
+
+        <button
+          type="button"
+          className={`teacher-tab-btn ${activeTab === 'student_questions' ? 'active' : ''}`}
+          onClick={() => setActiveTab('student_questions')}
+        >
+          <MessageCircleQuestion size={18} />
+          <span>Pertanyaan Siswa ({studentQuestions.length})</span>
+          {waitingQuestionsCount > 0 && (
+            <span className="teacher-tab-waiting-badge">{waitingQuestionsCount} Menunggu</span>
+          )}
         </button>
       </nav>
 
@@ -562,7 +710,286 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
         </section>
       )}
 
-      {/* 5. Modal Tambah / Edit Soal */}
+      {/* 5. Konten Tab 3: Pertanyaan Siswa (Tanya Guru) */}
+      {activeTab === 'student_questions' && (
+        <section className="teacher-content-section">
+          {/* Kartu Ringkasan Pertanyaan */}
+          <div className="teacher-stats-grid">
+            <div className="teacher-stat-card">
+              <span className="stat-card-label">Total Pertanyaan Masuk</span>
+              <div className="stat-card-val">{studentQuestions.length} Pertanyaan</div>
+              <span className="stat-card-desc">Dari fitur Tanya Guru siswa</span>
+            </div>
+
+            <div className="teacher-stat-card">
+              <span className="stat-card-label">Menunggu Jawaban Guru</span>
+              <div
+                className={`stat-card-val ${
+                  waitingQuestionsCount > 0 ? 'text-warning-amber' : 'text-success'
+                }`}
+              >
+                {waitingQuestionsCount} Pertanyaan
+              </div>
+              <span className="stat-card-desc">
+                {matchedTeacherId
+                  ? `${myQuestionsCount} pertanyaan ditujukan ke Anda`
+                  : 'Pertanyaan aktif yang perlu ditanggapi'}
+              </span>
+            </div>
+
+            <div className="teacher-stat-card">
+              <span className="stat-card-label">Sudah Dijawab</span>
+              <div className="stat-card-val text-success">{answeredQuestionsCount} Pertanyaan</div>
+              <span className="stat-card-desc">Telah memiliki tanggapan guru</span>
+            </div>
+          </div>
+
+          {/* Toolbar Filter Guru Tujuan, Status, dan Pencarian */}
+          <div className="teacher-table-toolbar">
+            <div className="toolbar-left-group">
+              <div className="student-search-box">
+                <Search size={16} className="search-icon" />
+                <input
+                  type="text"
+                  placeholder="Cari judul, topik, nama siswa, atau guru..."
+                  value={searchAsk}
+                  onChange={(e) => setSearchAsk(e.target.value)}
+                  className="student-search-input"
+                />
+              </div>
+
+              <div className="class-filter-box">
+                <GraduationCap size={16} className="filter-icon" />
+                <select
+                  value={teacherFilter}
+                  onChange={(e) => setTeacherFilter(e.target.value)}
+                  className="class-filter-select"
+                  title="Filter berdasarkan guru tujuan pertanyaan"
+                >
+                  <option value="all">Semua Guru Tujuan ({studentQuestions.length})</option>
+                  {matchedTeacherId && (
+                    <option value="mine">Ditujukan ke Saya ({myQuestionsCount})</option>
+                  )}
+                  {TEACHERS_LIST.map((t) => {
+                    const count = studentQuestions.filter((q) => q.teacherId === t.id).length;
+                    return (
+                      <option key={t.id} value={t.id}>
+                        {t.name} ({count})
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+
+              <div className="class-filter-box">
+                <Filter size={16} className="filter-icon" />
+                <select
+                  value={statusFilter}
+                  onChange={(e) =>
+                    setStatusFilter(e.target.value as 'all' | 'waiting' | 'answered')
+                  }
+                  className="class-filter-select"
+                  title="Filter status jawaban"
+                >
+                  <option value="all">Semua Status</option>
+                  <option value="waiting">Menunggu Jawaban</option>
+                  <option value="answered">Sudah Dijawab</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          {/* Daftar Pertanyaan Siswa */}
+          <div className="questions-list-stack">
+            {filteredStudentQuestions.length === 0 ? (
+              <div className="teacher-question-card" style={{ textAlign: 'center', padding: '2.5rem 1.5rem' }}>
+                <MessageCircleQuestion size={36} style={{ opacity: 0.4, marginBottom: '0.6rem' }} />
+                <p style={{ margin: 0, fontWeight: 700, color: 'var(--dash-text-dark)' }}>
+                  Belum ada pertanyaan yang sesuai filter
+                </p>
+                <p style={{ margin: '0.25rem 0 0', fontSize: '0.85rem', color: 'var(--dash-text-sub)' }}>
+                  Ubah filter guru tujuan atau status jawaban untuk melihat pertanyaan lainnya.
+                </p>
+              </div>
+            ) : (
+              filteredStudentQuestions.map((q) => {
+                const isTargetedToMe = matchedTeacherId && q.teacherId === matchedTeacherId;
+                const isWaiting = q.status === 'waiting';
+
+                return (
+                  <article key={q.id} className="teacher-question-card">
+                    <div className="q-card-top-bar">
+                      <div className="q-ask-badges-row">
+                        <span
+                          className={`status-pill ${
+                            isWaiting ? 'status-learning' : 'status-finished'
+                          }`}
+                        >
+                          {isWaiting ? <Clock size={12} /> : <CheckCircle2 size={12} />}
+                          <span>{isWaiting ? 'Menunggu Jawaban' : 'Sudah Dijawab'}</span>
+                        </span>
+
+                        <span
+                          className={`target-teacher-pill ${isTargetedToMe ? 'is-mine' : ''}`}
+                        >
+                          <GraduationCap size={13} />
+                          <span>
+                            Untuk: {q.teacherName}
+                            {isTargetedToMe ? ' (Anda)' : ''}
+                          </span>
+                        </span>
+
+                        <span className="badge-kategori-chip">{q.topic}</span>
+
+                        {q.pinned && (
+                          <span className="badge-pinned-chip">
+                            <Pin size={12} />
+                            <span>Disematkan</span>
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="q-card-actions">
+                        <button
+                          type="button"
+                          className="btn-edit-question"
+                          onClick={() => handleTogglePinQuestion(q)}
+                          title={q.pinned ? 'Lepas sematan diskusi' : 'Sematkan diskusi ini'}
+                        >
+                          <Pin size={14} />
+                          <span>{q.pinned ? 'Lepas Sematan' : 'Sematkan'}</span>
+                        </button>
+
+                        {onDeleteStudentQuestion && (
+                          <button
+                            type="button"
+                            className="btn-delete-question"
+                            onClick={() => handleRemoveStudentQuestion(q)}
+                            title="Hapus pertanyaan ini"
+                          >
+                            <Trash2 size={14} />
+                            <span>Hapus</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="q-ask-student-meta">
+                      Diajukan oleh <strong>{q.studentName}</strong> ({q.studentClass}) •{' '}
+                      <span>{q.createdAt}</span>
+                    </div>
+
+                    <h3 className="q-ask-title">{q.title}</h3>
+                    <p className="q-ask-content">{q.content}</p>
+
+                    {/* Riwayat Balasan */}
+                    {q.replies && q.replies.length > 0 && (
+                      <div className="thread-replies-container" style={{ marginBottom: '1rem' }}>
+                        {q.replies.map((reply) => (
+                          <div
+                            key={reply.id}
+                            className={`reply-card ${
+                              reply.senderType === 'teacher' ? 'teacher-reply' : 'student-reply'
+                            }`}
+                          >
+                            <div className="reply-header">
+                              <div className="reply-author">
+                                <div
+                                  className="reply-avatar-sm"
+                                  style={{
+                                    background:
+                                      reply.senderType === 'teacher'
+                                        ? 'linear-gradient(135deg, #4338ca 0%, #3730a3 100%)'
+                                        : 'linear-gradient(135deg, #ea580c 0%, #c2410c 100%)',
+                                  }}
+                                >
+                                  {reply.senderType === 'teacher' ? 'G' : 'S'}
+                                </div>
+                                <span className="reply-author-name">{reply.senderName}</span>
+                                <span className="reply-role-tag">{reply.senderRole}</span>
+                              </div>
+                              <span className="reply-timestamp">{reply.timestamp}</span>
+                            </div>
+
+                            <div className="reply-body-text" style={{ marginTop: '0.35rem' }}>
+                              {reply.content}
+                            </div>
+
+                            {reply.formulaNotes && (
+                              <div className="formula-highlight-box" style={{ marginTop: '0.65rem' }}>
+                                <Sparkles size={14} />
+                                <span>
+                                  <strong>Rumus Kunci:</strong> {reply.formulaNotes}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Form Jawaban Guru */}
+                    <div className="teacher-reply-composer">
+                      <div className="teacher-reply-composer-header">
+                        <span className="composer-label">
+                          {isWaiting
+                            ? `Tulis Jawaban untuk ${q.studentName}:`
+                            : `Tambah Tanggapan Lanjutan (${teacherProfile.name}):`}
+                        </span>
+
+                        <button
+                          type="button"
+                          className="btn-draft-suggest"
+                          onClick={() => handleFillSuggestedDraft(q)}
+                          title="Isi draf jawaban otomatis yang dapat Anda sunting sebelum dikirim"
+                        >
+                          <Sparkles size={13} />
+                          <span>Sisipkan Draf Saran</span>
+                        </button>
+                      </div>
+
+                      <textarea
+                        className="form-textarea"
+                        rows={3}
+                        placeholder="Tuliskan penjelasan konsep, langkah penyelesaian, atau arahan untuk siswa..."
+                        value={replyDrafts[q.id] || ''}
+                        onChange={(e) =>
+                          setReplyDrafts((prev) => ({ ...prev, [q.id]: e.target.value }))
+                        }
+                      />
+
+                      <div className="teacher-reply-composer-footer">
+                        <input
+                          type="text"
+                          className="form-input"
+                          style={{ flex: 1 }}
+                          placeholder="Catatan rumus kunci (opsional), misal: w = (e · i · t) / 96500"
+                          value={formulaDrafts[q.id] || ''}
+                          onChange={(e) =>
+                            setFormulaDrafts((prev) => ({ ...prev, [q.id]: e.target.value }))
+                          }
+                        />
+
+                        <button
+                          type="button"
+                          className="btn btn-primary"
+                          disabled={!(replyDrafts[q.id] || '').trim()}
+                          onClick={() => handleSendTeacherReply(q)}
+                        >
+                          <Send size={15} />
+                          <span>Kirim Jawaban Guru</span>
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* 6. Modal Tambah / Edit Soal */}
       {isModalOpen && (
         <div className="modal-backdrop-generic" role="dialog" aria-modal="true">
           <div className="modal-window-teacher">

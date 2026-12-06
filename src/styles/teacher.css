@@ -1658,6 +1658,19 @@
   font-weight: 700;
 }
 
+.badge-teacher-target-chip {
+  background-color: #f5f3ff;
+  color: #5b21b6;
+  border: 1px solid #ddd6fe;
+  padding: 0.25rem 0.75rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
 .badge-pinned-chip {
   background-color: #fefce8;
   color: #b45309;
