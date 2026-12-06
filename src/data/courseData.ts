@@ -78,7 +78,15 @@ export const CHAPTERS_DATA: Chapter[] = [
       },
       {
         id: '1.5',
-        title: '1.5 Cek Pemahaman & Latihan Soal',
+        title: '1.5 Penggunaan Sel Elektrolisis dalam Industri',
+        type: 'concept',
+        duration: '15 menit',
+        description: 'Penerapan elektrolisis pada metalurgi (Proses Hall-Heroult & pemurnian tembaga), sel diafragma (Cl₂ & NaOH), dan penyepuhan logam.',
+        keyFormula: '2Cl⁻(aq) + 2H₂O(l) → Cl₂(g) + H₂(g) + 2OH⁻(aq)',
+      },
+      {
+        id: '1.6',
+        title: '1.6 Cek Pemahaman & Latihan Soal',
         type: 'quiz',
         duration: '25 menit',
         description: '22 Soal Latihan: Reaksi Katode & Anode, Hukum Faraday, HOTS, PG Kompleks, dan Menjodohkan.',
