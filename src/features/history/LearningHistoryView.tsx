@@ -312,8 +312,9 @@ export const LearningHistoryView: React.FC<LearningHistoryViewProps> = ({
                     typeClass = 'badge-match';
                   }
 
-                  const isHots = idx >= 4;
-                  const cognitiveLevel = idx === 6 ? 'C5 (Evaluasi)' : isHots ? 'C4 (Analisis)' : 'C3-C4';
+                  const isC5 = q.id === 'pdf3' || q.topic.includes('(C5)');
+                  const isC4 = q.topic.includes('(C4)') || q.type !== 'multiple_choice';
+                  const cognitiveLevel = isC5 ? 'C5 (Evaluasi)' : isC4 ? 'C4 (Analisis)' : 'C3-C4';
 
                   return (
                     <tr key={q.id}>

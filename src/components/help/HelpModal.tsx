@@ -12,6 +12,9 @@ import {
   BookOpen,
   GraduationCap
 } from 'lucide-react';
+import affrizaProfileImg from '../../assets/affriza-profile.jpg';
+import anisahProfileImg from '../../assets/anisah-profile.jpg';
+import fathimatuzProfileImg from '../../assets/fathimatuz-profile.jpg';
 
 interface HelpModalProps {
   isOpen: boolean;
@@ -25,6 +28,7 @@ interface Founder {
   email: string;
   avatarInitials: string;
   avatarBg: string;
+  avatarImg?: string;
   division: string;
 }
 
@@ -48,6 +52,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({
       email: 'affrizasefia@gmail.com',
       avatarInitials: 'AS',
       avatarBg: 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)',
+      avatarImg: affrizaProfileImg,
       division: 'Arsitektur Aplikasi & Desain Interaktif',
     },
     {
@@ -56,6 +61,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({
       email: 'anisahrachmawati09@gmail.com',
       avatarInitials: 'AR',
       avatarBg: 'linear-gradient(135deg, #0284c7 0%, #06b6d4 100%)',
+      avatarImg: anisahProfileImg,
       division: 'Pengembangan Fitur & Integrasi Modul Belajar',
     },
     {
@@ -64,6 +70,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({
       email: 'fatuz.zahroh24@gmail.com',
       avatarInitials: 'FZ',
       avatarBg: 'linear-gradient(135deg, #ec4899 0%, #f43f5e 100%)',
+      avatarImg: fathimatuzProfileImg,
       division: 'Validasi Kurikulum Elektrokimia & Bank Soal',
     },
   ];
@@ -188,9 +195,17 @@ export const HelpModal: React.FC<HelpModalProps> = ({
                     <div className="founder-card-top">
                       <div
                         className="founder-avatar"
-                        style={{ background: founder.avatarBg }}
+                        style={founder.avatarImg ? undefined : { background: founder.avatarBg }}
                       >
-                        {founder.avatarInitials}
+                        {founder.avatarImg ? (
+                          <img
+                            src={founder.avatarImg}
+                            alt={`Foto profil ${founder.name}`}
+                            className="founder-avatar-img"
+                          />
+                        ) : (
+                          founder.avatarInitials
+                        )}
                       </div>
                       <div className="founder-info">
                         <h4 className="founder-name">{founder.name}</h4>
