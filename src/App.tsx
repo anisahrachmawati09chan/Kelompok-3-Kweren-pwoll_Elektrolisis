@@ -346,9 +346,6 @@ function App() {
           onOpenTeacherDashboard={
             userProfile.role === 'teacher' ? () => setTeacherViewMode('dashboard') : undefined
           }
-          onOpenTeacher={() => setActiveTab('discuss')}
-          isTeacherActive={activeTab === 'discuss'}
-          onOpenHelp={() => setIsContactModalOpen(true)}
           onUpdateProfile={handleUpdateProfile}
         />
 
