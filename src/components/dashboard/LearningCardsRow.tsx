@@ -1,5 +1,5 @@
 import React from 'react';
-import { Zap, Scale, FlaskConical, Calculator, CheckSquare, BookOpen } from 'lucide-react';
+import { Zap, Scale, FlaskConical, Calculator, Factory, CheckSquare, BookOpen } from 'lucide-react';
 import { DEFAULT_QUESTIONS } from '../../data/questionsData';
 
 interface LearningCardsRowProps {
@@ -9,7 +9,7 @@ interface LearningCardsRowProps {
 }
 
 /**
- * LearningCardsRow: 5 kartu bagian belajar Modul 1
+ * LearningCardsRow: 6 kartu bagian belajar Modul 1
  * Mengikuti baris "Popular services" pada gambar referensi dengan:
  * - Icon berwarna dalam lingkaran bubble
  * - Judul subtopik
@@ -64,7 +64,17 @@ export const LearningCardsRow: React.FC<LearningCardsRowProps> = ({
     },
     {
       id: '1.5',
-      title: '1.5 Cek Pemahaman',
+      title: '1.5 Penggunaan Sel Elektrolisis dalam Industri',
+      category: 'Metalurgi, Bahan Kimia & Kerajinan',
+      theme: 'theme-orange',
+      fillClass: 'fill-orange',
+      icon: Factory,
+      progressPercent: 100,
+      metricLabel: 'Aplikasi Industri',
+    },
+    {
+      id: '1.6',
+      title: '1.6 Cek Pemahaman',
       category: `${totalQuestions} Soal Evaluasi & Analisis Reaksi`,
       theme: 'theme-rose',
       fillClass: 'fill-rose',
@@ -136,9 +146,9 @@ export const LearningCardsRow: React.FC<LearningCardsRowProps> = ({
                   e.stopPropagation();
                   onSelectSubtopic(card.id);
                 }}
-                title={card.id === '1.5' ? 'Mulai Kuis Cek Pemahaman' : `Buka Pelajari Materi ${card.title}`}
+                title={card.id === '1.6' ? 'Mulai Kuis Cek Pemahaman' : `Buka Pelajari Materi ${card.title}`}
               >
-                {card.id === '1.5' ? (
+                {card.id === '1.6' ? (
                   <>
                     <CheckSquare size={14} />
                     <span>Mulai Kuis &rarr;</span>

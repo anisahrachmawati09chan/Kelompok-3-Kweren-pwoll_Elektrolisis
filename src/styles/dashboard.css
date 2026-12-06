@@ -537,10 +537,10 @@
   color: var(--dash-sidebar-bg);
 }
 
-/* 5 Highlighted Learning Cards Grid */
+/* 6 Highlighted Learning Cards Grid */
 .learning-cards-grid {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 1rem;
 }
 
@@ -599,6 +599,11 @@
   color: #059669;
 }
 
+.card-icon-bubble.theme-orange {
+  background-color: #ffedd5;
+  color: #ea580c;
+}
+
 .card-icon-bubble.theme-rose {
   background-color: #ffe4e6;
   color: #e11d48;
@@ -650,6 +655,10 @@
 
 .fill-emerald {
   background: linear-gradient(90deg, #10b981, #059669);
+}
+
+.fill-orange {
+  background: linear-gradient(90deg, #f97316, #ea580c);
 }
 
 .fill-rose {

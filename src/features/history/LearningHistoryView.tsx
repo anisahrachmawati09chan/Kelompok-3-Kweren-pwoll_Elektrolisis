@@ -133,10 +133,10 @@ export const LearningHistoryView: React.FC<LearningHistoryViewProps> = ({
           <button
             type="button"
             className="btn btn-primary"
-            onClick={() => onOpenStudySheet('1.5')}
+            onClick={() => onOpenStudySheet('1.6')}
           >
             <RotateCcw size={16} />
-            <span>Kerjakan Kuis 1.5</span>
+            <span>Kerjakan Kuis 1.6</span>
           </button>
         </div>
       </div>
@@ -334,7 +334,7 @@ export const LearningHistoryView: React.FC<LearningHistoryViewProps> = ({
                         <button
                           type="button"
                           className="btn-table-action"
-                          onClick={() => onOpenStudySheet('1.5')}
+                          onClick={() => onOpenStudySheet('1.6')}
                           title="Buka Lembar Soal"
                         >
                           <span>Buka</span>

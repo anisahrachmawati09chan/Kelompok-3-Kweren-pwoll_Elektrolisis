@@ -14,6 +14,7 @@ import { Subtopic11Infographic } from './subtopics/Subtopic11Infographic';
 import { Subtopic12Infographic } from './subtopics/Subtopic12Infographic';
 import { Subtopic13Infographic } from './subtopics/Subtopic13Infographic';
 import { Subtopic14Infographic } from './subtopics/Subtopic14Infographic';
+import { Subtopic15Infographic } from './subtopics/Subtopic15Infographic';
 
 interface LabSheetModalProps {
   initialSubtopicId?: string;
@@ -246,7 +247,8 @@ export const LabSheetModal: React.FC<LabSheetModalProps> = ({
     { id: '1.2', label: '1.2 Volta vs Elektrolisis' },
     { id: '1.3', label: '1.3 Komponen Sel' },
     { id: '1.4', label: '1.4 Hukum Faraday 1 dan 2' },
-    { id: '1.5', label: `1.5 Cek Pemahaman (${questions.length} Soal)` },
+    { id: '1.5', label: '1.5 Penggunaan Sel Elektrolisis dalam Industri' },
+    { id: '1.6', label: `1.6 Cek Pemahaman (${questions.length} Soal)` },
   ];
 
   return (
@@ -318,11 +320,19 @@ export const LabSheetModal: React.FC<LabSheetModalProps> = ({
             />
           )}
 
-          {/* BAGIAN 1.5: CEK PEMAHAMAN DINAMIS (TERHUBUNG KE BANK SOAL GURU) */}
+          {/* BAGIAN 1.5: PENGGUNAAN SEL ELEKTROLISIS DALAM INDUSTRI */}
           {activeTab === '1.5' && (
+            <Subtopic15Infographic
+              onPrev={() => setActiveTab('1.4')}
+              onNext={() => setActiveTab('1.6')}
+            />
+          )}
+
+          {/* BAGIAN 1.6: CEK PEMAHAMAN DINAMIS (TERHUBUNG KE BANK SOAL GURU) */}
+          {activeTab === '1.6' && (
             <div className="lab-sheet-view">
               <div className="sheet-section-title">
-                <span className="part-number">Bagian 1.5</span>
+                <span className="part-number">Bagian 1.6</span>
                 <h3>Cek Pemahaman & Latihan Konsep Elektrolisis</h3>
               </div>
 
