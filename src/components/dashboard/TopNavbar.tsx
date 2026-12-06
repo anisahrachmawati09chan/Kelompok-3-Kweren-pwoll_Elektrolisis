@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import type { UserProfile } from '../../utils/studentRecords';
 import { studentRecordStore } from '../../utils/studentRecords';
+import { getInitials } from '../../utils/avatarPresets';
 import { ProfileModal } from '../profile/ProfileModal';
 
 interface TopNavbarProps {
@@ -48,14 +49,6 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
   const [isDropdownOpen, setIsDropdownOpen] = useState<boolean>(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState<boolean>(false);
   const [profileModalTab, setProfileModalTab] = useState<'edit' | 'avatar' | 'score'>('edit');
-
-  // Inisial avatar
-  const getInitials = (fullName: string): string => {
-    const parts = fullName.trim().split(/\s+/);
-    if (parts.length === 0 || !parts[0]) return 'U';
-    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-  };
 
   const initials = getInitials(userProfile.name);
   const isTeacher = userProfile.role === 'teacher';

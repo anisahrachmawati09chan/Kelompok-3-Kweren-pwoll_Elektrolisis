@@ -1,30 +1,46 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ArrowRight, Sparkles, Atom, FlaskConical } from 'lucide-react';
+import type { UserProfile } from '../../utils/studentRecords';
+import { getInitials } from '../../utils/avatarPresets';
 
 interface WelcomeBannerProps {
+  userProfile?: UserProfile;
   studentName?: string;
   onStartLearning: () => void;
   onOpenVirtualLab?: () => void;
 }
 
 /**
- * WelcomeBanner: 2 banner atas persis seperti gambar referensi:
- * 1. Banner Peach: Sambutan ramah siswa disesuaikan dengan nama siswa yang login,
- *    penjelasan konsep sel elektrolisis, serta tombol cepat ke Lab Virtual Interaktif.
+ * WelcomeBanner: 2 banner atas:
+ * 1. Banner Peach: Sambutan ramah disesuaikan dengan profil akun yang login
+ *    (nama, foto/avatar atau inisial, dan kelas/jabatan), penjelasan konsep
+ *    sel elektrolisis, serta tombol cepat ke Lab Virtual Interaktif.
  * 2. Banner Putih/Lavender: Ajakan belajar Modul 1 dengan link CTA dan perolehan poin XP.
  */
 export const WelcomeBanner: React.FC<WelcomeBannerProps> = ({
-  studentName = 'Elsa',
+  userProfile,
+  studentName = 'Siswa',
   onStartLearning,
   onOpenVirtualLab,
 }) => {
-  // Ambil nama panggilan pertama untuk sapaan hangat, atau nama lengkap jika pendek
-  const trimmed = studentName.trim();
-  const firstName = trimmed ? trimmed.split(' ')[0] : 'Siswa';
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
+
+  const displayName = userProfile?.name || studentName;
+  const trimmed = displayName.trim();
+  const firstName = trimmed ? trimmed.split(/\s+/)[0] : 'Siswa';
+  const isTeacher = userProfile?.role === 'teacher';
+  const roleSubtitle = userProfile
+    ? userProfile.role === 'teacher'
+      ? userProfile.title
+      : userProfile.className
+    : '';
+  const avatarUrl = userProfile?.avatar;
+  const showAvatarImg = Boolean(avatarUrl && failedAvatarUrl !== avatarUrl);
+  const initials = getInitials(displayName);
 
   return (
     <div className="banners-grid-row">
-      {/* 1. Banner Peach (Sambutan Personal, Lab Virtual CTA & Penjelasan Konsep) */}
+      {/* 1. Banner Peach (Sambutan Personal, Lab Virtual CTA & Profil Akun Login) */}
       <div className="banner-card greeting-banner">
         <div className="greeting-banner-content">
           <h2 className="greeting-heading">Selamat Belajar, {firstName}!</h2>
@@ -52,20 +68,33 @@ export const WelcomeBanner: React.FC<WelcomeBannerProps> = ({
           </div>
         </div>
 
-        {/* Ilustrasi Vektor Karakter Siswa Belajar */}
-        <div className="greeting-illustration-box" aria-hidden="true">
-          <svg viewBox="0 0 120 120" width="110" height="110" fill="none">
-            <circle cx="60" cy="60" r="50" fill="#fde68a" />
-            {/* Karakter Siswa */}
-            <circle cx="60" cy="45" r="18" fill="#fca5a5" />
-            <path d="M42 45 C42 32 78 32 78 45 C78 42 70 30 60 30 C50 30 42 42 42 45 Z" fill="#1e1b4b" />
-            <path d="M38 90 C38 68 82 68 82 90 Z" fill="#312e81" />
-            {/* Laptop Siswa */}
-            <rect x="42" y="72" width="36" height="22" rx="3" fill="#ffffff" />
-            <rect x="45" y="75" width="30" height="16" rx="2" fill="#3b82f6" />
-            <polygon points="56,80 56,86 64,83" fill="#ffffff" />
-            <path d="M36 94 L84 94 L80 97 L40 97 Z" fill="#cbd5e1" />
-          </svg>
+        {/* Profil Akun yang Sedang Login (Foto/Avatar atau Inisial + Identitas Kelas/Peran) */}
+        <div
+          className="greeting-illustration-box"
+          title={roleSubtitle ? `${displayName} (${roleSubtitle})` : displayName}
+        >
+          <div className="greeting-profile-showcase">
+            <div className="greeting-avatar-ring">
+              {showAvatarImg ? (
+                <img
+                  src={avatarUrl}
+                  alt={displayName}
+                  className="greeting-avatar-img"
+                  referrerPolicy="no-referrer"
+                  onError={() => setFailedAvatarUrl(avatarUrl || null)}
+                />
+              ) : (
+                <div
+                  className={`greeting-avatar-fallback ${isTeacher ? 'teacher-avatar-circle' : ''}`}
+                >
+                  <span>{initials}</span>
+                </div>
+              )}
+            </div>
+            {roleSubtitle && (
+              <span className="greeting-profile-badge">{roleSubtitle}</span>
+            )}
+          </div>
         </div>
       </div>
 

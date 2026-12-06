@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import type { UserProfile } from '../../utils/studentRecords';
 import { studentRecordStore } from '../../utils/studentRecords';
-import { AVATAR_PRESETS } from '../../utils/avatarPresets';
+import { AVATAR_PRESETS, getInitials } from '../../utils/avatarPresets';
 import './ProfileModal.css';
 
 interface ProfileModalProps {
@@ -79,14 +79,6 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   }, []);
 
   if (!isOpen) return null;
-
-  // Inisial avatar fallback
-  const getInitials = (name: string): string => {
-    const parts = name.trim().split(/\s+/);
-    if (parts.length === 0 || !parts[0]) return 'U';
-    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-  };
 
   // Ambil data skor pengerjaan siswa
   const studentRecord = studentRecordStore.getStudentRecord(userProfile.name);

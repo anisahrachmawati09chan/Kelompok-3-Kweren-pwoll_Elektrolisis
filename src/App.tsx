@@ -378,7 +378,7 @@ function App() {
           <>
             {/* Banner Sambutan Personalisasi */}
             <WelcomeBanner
-              studentName={userProfile.name}
+              userProfile={userProfile}
               onStartLearning={() => setIsModulAjarOpen(true)}
               onOpenVirtualLab={() => setIsVirtualLabOpen(true)}
             />
