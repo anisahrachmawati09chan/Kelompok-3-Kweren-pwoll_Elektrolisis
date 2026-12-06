@@ -3,7 +3,6 @@ import {
   Search,
   Bell,
   ChevronDown,
-  User,
   LogOut,
   BookOpen,
   MessageSquare,
@@ -249,21 +248,9 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                 <span>Ganti Foto Profil</span>
               </button>
 
-              {/* Tombol Skor Pengerjaan Soal */}
-              <button
-                type="button"
-                className="dropdown-menu-item"
-                onClick={() => {
-                  setIsDropdownOpen(false);
-                  setProfileModalTab('score');
-                  setIsProfileModalOpen(true);
-                }}
-              >
-                <Trophy size={16} />
-                <span>Skor Pengerjaan Soal</span>
-              </button>
-
-              <hr className="dropdown-divider" />
+              {((isTeacher && onOpenTeacherDashboard) || onLogout) && (
+                <hr className="dropdown-divider" />
+              )}
 
               {isTeacher && onOpenTeacherDashboard && (
                 <button
@@ -276,46 +263,6 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                 >
                   <BookOpen size={16} />
                   <span>Buka Dashboard Guru</span>
-                </button>
-              )}
-
-              {onOpenTeacher && (
-                <button
-                  type="button"
-                  className="dropdown-menu-item"
-                  onClick={() => {
-                    setIsDropdownOpen(false);
-                    onOpenTeacher();
-                  }}
-                >
-                  <MessageSquare size={16} />
-                  <span>Tanya Guru & Ruang Diskusi</span>
-                </button>
-              )}
-
-              <button
-                type="button"
-                className="dropdown-menu-item"
-                onClick={() => {
-                  setIsDropdownOpen(false);
-                  onOpenStudySheet();
-                }}
-              >
-                <User size={16} />
-                <span>Buka Lembar Kerja Belajar</span>
-              </button>
-
-              {onOpenHelp && (
-                <button
-                  type="button"
-                  className="dropdown-menu-item"
-                  onClick={() => {
-                    setIsDropdownOpen(false);
-                    onOpenHelp();
-                  }}
-                >
-                  <HelpCircle size={16} />
-                  <span>Pusat Bantuan & Kontak Pendiri</span>
                 </button>
               )}
 
