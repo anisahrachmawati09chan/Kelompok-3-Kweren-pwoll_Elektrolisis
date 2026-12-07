@@ -205,8 +205,19 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
           </div>
           <div>
             <div className="teacher-badge-tag">Panel Pengajar Kimia</div>
-            <h1 className="teacher-main-title">{teacherProfile.name}</h1>
-            <p className="teacher-sub-title">{teacherProfile.title}</p>
+            <h1
+              className="teacher-main-title"
+              style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.35rem 0.6rem' }}
+            >
+              <span>Anisah Rachmawati, S.Pd</span>
+              <span style={{ color: '#94a3b8', fontWeight: 500 }}>•</span>
+              <span>Affriza Sefi Azzahra, S.Pd</span>
+              <span style={{ color: '#94a3b8', fontWeight: 500 }}>•</span>
+              <span>Siti Fatimatuz Zahroh, S.Pd</span>
+            </h1>
+            <p className="teacher-sub-title">
+              {teacherProfile.title} • Akun aktif: {teacherProfile.name}
+            </p>
           </div>
         </div>
 
@@ -440,7 +451,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
             <div>
               <h2 className="section-title">Bank Soal Sel Elektrolisis</h2>
               <p className="section-subtitle">
-                Soal-soal ini langsung tampil pada kuis <strong>1.5 Cek Pemahaman</strong> siswa.
+                Soal-soal ini langsung tampil pada kuis <strong>1.6 Cek Pemahaman</strong> siswa.
                 Anda dapat menambah soal baru, mengubah opsi & pembahasan, atau menghapus soal.
               </p>
             </div>

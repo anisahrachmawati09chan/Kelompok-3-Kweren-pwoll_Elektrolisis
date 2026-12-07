@@ -56,7 +56,7 @@ export const AskTeacherView: React.FC<AskTeacherViewProps> = ({
   const [isFormOpen, setIsFormOpen] = useState<boolean>(!!initialTopic);
 
   // State form pengajuan pertanyaan
-  const [selectedTeacherId, setSelectedTeacherId] = useState<string>('guru-ratna');
+  const [selectedTeacherId, setSelectedTeacherId] = useState<string>('guru-anisah');
   const [selectedTopic, setSelectedTopic] = useState<string>(
     initialTopic || TOPIC_OPTIONS[3] // Default ke 'Aturan Katode & Anode (KRAO & PANIC)'
   );

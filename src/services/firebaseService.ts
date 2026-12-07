@@ -17,7 +17,7 @@ import { DEFAULT_QUESTIONS, questionStore } from '../data/questionsData';
 const COLLECTION_USERS = 'chemverse_users';
 const COLLECTION_STUDENTS = 'chemverse_students';
 const COLLECTION_QUESTIONS = 'chemverse_questions';
-const CURRENT_QUESTIONS_BANK_VERSION = 3;
+const CURRENT_QUESTIONS_BANK_VERSION = 4;
 const FIRESTORE_OP_TIMEOUT_MS = 4000;
 
 /**
@@ -244,16 +244,14 @@ export const firebaseService = {
           const cloudItems = data.items as QuizQuestion[];
           const cloudVersion = typeof data.bankVersion === 'number' ? data.bankVersion : 1;
 
-          // Jika bank soal cloud berasal dari versi lama, gabungkan soal bawaan terbaru yang belum ada
+          // Jika bank soal cloud berasal dari versi lama, perbarui dengan soal bawaan terbaru (sudah teracak)
           if (cloudVersion < CURRENT_QUESTIONS_BANK_VERSION) {
-            const existingIds = new Set(cloudItems.map((q) => q.id));
-            const newDefaults = DEFAULT_QUESTIONS.filter((q) => !existingIds.has(q.id));
-            if (newDefaults.length > 0) {
-              const merged = [...cloudItems, ...newDefaults];
-              questionStore.saveQuestions(merged);
-              await this.saveQuestionsToCloud(merged);
-              return merged;
-            }
+            const defaultIdSet = new Set(DEFAULT_QUESTIONS.map((q) => q.id));
+            const customQuestions = cloudItems.filter((q) => !defaultIdSet.has(q.id));
+            const merged = [...DEFAULT_QUESTIONS, ...customQuestions];
+            questionStore.saveQuestions(merged);
+            await this.saveQuestionsToCloud(merged);
+            return merged;
           }
 
           return cloudItems;
