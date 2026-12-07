@@ -20,7 +20,12 @@ interface LabSheetModalProps {
   initialSubtopicId?: string;
   onClose: () => void;
   questions?: QuizQuestion[];
-  onScoreUpdate?: (score: number, maxScore: number) => void;
+  onScoreUpdate?: (
+    score: number,
+    maxScore: number,
+    wrongCount?: number,
+    wrongQuestions?: string[]
+  ) => void;
   studentId?: string; // ID unik siswa untuk menyimpan draft per akun
 }
 
@@ -51,14 +56,15 @@ export const LabSheetModal: React.FC<LabSheetModalProps> = ({
       if (raw) {
         const parsed = JSON.parse(raw);
         return {
-          mc: parsed.mc as Record<string, string> || {},
-          tf: parsed.tf as Record<string, Record<number, 'benar' | 'salah' | null>> || {},
-          ms: parsed.ms as Record<string, string[]> || {},
-          match: parsed.match as Record<string, Record<number, string>> || {},
+          mc: (parsed.mc as Record<string, string>) || {},
+          tf: (parsed.tf as Record<string, Record<number, 'benar' | 'salah' | null>>) || {},
+          ms: (parsed.ms as Record<string, string[]>) || {},
+          match: (parsed.match as Record<string, Record<number, string>>) || {},
+          submitted: Boolean(parsed.submitted),
         };
       }
     } catch { /* abaikan error parse */ }
-    return { mc: {}, tf: {}, ms: {}, match: {} };
+    return { mc: {}, tf: {}, ms: {}, match: {}, submitted: false };
   }, [DRAFT_KEY]);
 
   const draft = loadDraft();
@@ -75,6 +81,10 @@ export const LabSheetModal: React.FC<LabSheetModalProps> = ({
   // State jawaban menjodohkan / matching (qId -> { num: chosenKey })
   const [matchAnswers, setMatchAnswers] = useState<Record<string, Record<number, string>>>(draft.match || {});
 
+  // Pembahasan, skor, dan kesalahan hanya dibuka setelah semua soal dikumpulkan di akhir
+  const [isQuizSubmitted, setIsQuizSubmitted] = useState<boolean>(draft.submitted);
+  const [submitWarning, setSubmitWarning] = useState<string | null>(null);
+
   // Simpan draft ke localStorage setiap kali jawaban berubah
   const saveDraft = useCallback(
     (
@@ -82,9 +92,10 @@ export const LabSheetModal: React.FC<LabSheetModalProps> = ({
       tf: Record<string, Record<number, 'benar' | 'salah' | null>>,
       ms: Record<string, string[]>,
       match: Record<string, Record<number, string>>,
+      submitted: boolean = false,
     ) => {
       try {
-        localStorage.setItem(DRAFT_KEY, JSON.stringify({ mc, tf, ms, match }));
+        localStorage.setItem(DRAFT_KEY, JSON.stringify({ mc, tf, ms, match, submitted }));
       } catch { /* abaikan error storage */ }
     },
     [DRAFT_KEY]
@@ -120,84 +131,130 @@ export const LabSheetModal: React.FC<LabSheetModalProps> = ({
 
   // Handler memilih opsi pilihan ganda
   const handleSelectMCOption = (questionId: string, optKey: string) => {
+    if (isQuizSubmitted) return;
     const updated = { ...mcAnswers, [questionId]: optKey };
     setMcAnswers(updated);
-    saveDraft(updated, tfAnswers, msAnswers, matchAnswers);
-    calcAndNotifyScore(updated, tfAnswers, msAnswers, matchAnswers);
+    setSubmitWarning(null);
+    saveDraft(updated, tfAnswers, msAnswers, matchAnswers, false);
   };
 
   // Handler memilih benar/salah pada tabel
   const handleSelectTF = (questionId: string, statementNum: number, value: 'benar' | 'salah') => {
+    if (isQuizSubmitted) return;
     const prevQ = tfAnswers[questionId] || {};
     const updatedQ = { ...prevQ, [statementNum]: value };
     const updatedAll = { ...tfAnswers, [questionId]: updatedQ };
     setTfAnswers(updatedAll);
-    saveDraft(mcAnswers, updatedAll, msAnswers, matchAnswers);
-    calcAndNotifyScore(mcAnswers, updatedAll, msAnswers, matchAnswers);
+    setSubmitWarning(null);
+    saveDraft(mcAnswers, updatedAll, msAnswers, matchAnswers, false);
   };
 
   // Handler toggle pilihan ganda kompleks (multiple select)
   const handleToggleMSOption = (questionId: string, optKey: string) => {
+    if (isQuizSubmitted) return;
     const prev = msAnswers[questionId] || [];
     const isSelected = prev.includes(optKey);
     const updated = isSelected ? prev.filter((k) => k !== optKey) : [...prev, optKey];
     const updatedAll = { ...msAnswers, [questionId]: updated };
     setMsAnswers(updatedAll);
-    saveDraft(mcAnswers, tfAnswers, updatedAll, matchAnswers);
-    calcAndNotifyScore(mcAnswers, tfAnswers, updatedAll, matchAnswers);
+    setSubmitWarning(null);
+    saveDraft(mcAnswers, tfAnswers, updatedAll, matchAnswers, false);
   };
 
   // Handler pilih pasangan menjodohkan
   const handleSelectMatch = (questionId: string, pairNum: number, chosenKey: string) => {
+    if (isQuizSubmitted) return;
     const prevQ = matchAnswers[questionId] || {};
     const updatedQ = { ...prevQ, [pairNum]: chosenKey };
     const updatedAll = { ...matchAnswers, [questionId]: updatedQ };
     setMatchAnswers(updatedAll);
-    saveDraft(mcAnswers, tfAnswers, msAnswers, updatedAll);
-    calcAndNotifyScore(mcAnswers, tfAnswers, msAnswers, updatedAll);
+    setSubmitWarning(null);
+    saveDraft(mcAnswers, tfAnswers, msAnswers, updatedAll, false);
   };
 
-  // Hitung skor total dan simpan ke rekam nilai siswa
-  const calcAndNotifyScore = (
-    currentMC: Record<string, string>,
-    currentTF: Record<string, Record<number, 'benar' | 'salah' | null>>,
-    currentMS: Record<string, string[]>,
-    currentMatch: Record<string, Record<number, string>>,
-  ) => {
+  // Cek apakah satu soal sudah dijawab lengkap
+  const isQuestionComplete = (q: QuizQuestion): boolean => {
+    if (q.type === 'multiple_choice') {
+      return Boolean(mcAnswers[q.id]);
+    }
+    if (q.type === 'true_false_table') {
+      const ans = tfAnswers[q.id] || {};
+      return q.statements.every((st) => ans[st.num] === 'benar' || ans[st.num] === 'salah');
+    }
+    if (q.type === 'multiple_select') {
+      const msQ = q as MultipleSelectQuestion;
+      return (msAnswers[q.id] || []).length >= msQ.requiredCount;
+    }
+    if (q.type === 'matching') {
+      const mQ = q as MatchingQuestion;
+      const ans = matchAnswers[q.id] || {};
+      return mQ.pairs.every((p) => Boolean(ans[p.num]));
+    }
+    return false;
+  };
+
+  // Hitung skor, jumlah kesalahan, dan daftar soal yang salah
+  const evaluateQuiz = () => {
     let score = 0;
-    questions.forEach((q) => {
+    const wrongQuestions: string[] = [];
+
+    questions.forEach((q, idx) => {
+      let isCorrect = false;
       if (q.type === 'multiple_choice') {
-        const chosenKey = currentMC[q.id];
+        const chosenKey = mcAnswers[q.id];
         const correctOpt = q.options.find((opt) => opt.isCorrect)?.key;
-        if (chosenKey && chosenKey === correctOpt) {
-          score += 1;
-        }
+        isCorrect = Boolean(chosenKey && chosenKey === correctOpt);
       } else if (q.type === 'true_false_table') {
-        const answersForQ = currentTF[q.id] || {};
-        const allCorrect = q.statements.every((st) => answersForQ[st.num] === st.correct);
-        if (allCorrect) {
-          score += 1;
-        }
+        const answersForQ = tfAnswers[q.id] || {};
+        isCorrect = q.statements.every((st) => answersForQ[st.num] === st.correct);
       } else if (q.type === 'multiple_select') {
         const msQ = q as MultipleSelectQuestion;
-        const chosen = currentMS[q.id] || [];
+        const chosen = msAnswers[q.id] || [];
         const correctKeys = msQ.options.filter((o) => o.isCorrect).map((o) => o.key).sort();
         const chosenSorted = [...chosen].sort();
-        if (correctKeys.length === chosenSorted.length && correctKeys.every((k, i) => k === chosenSorted[i])) {
-          score += 1;
-        }
+        isCorrect =
+          correctKeys.length === chosenSorted.length &&
+          correctKeys.every((k, i) => k === chosenSorted[i]);
       } else if (q.type === 'matching') {
         const mQ = q as MatchingQuestion;
-        const ans = currentMatch[q.id] || {};
-        const allPairsCorrect = mQ.pairs.every((p) => ans[p.num] === p.correctKey);
-        if (allPairsCorrect) {
-          score += 1;
-        }
+        const ans = matchAnswers[q.id] || {};
+        isCorrect = mQ.pairs.every((p) => ans[p.num] === p.correctKey);
+      }
+
+      if (isCorrect) {
+        score += 1;
+      } else {
+        wrongQuestions.push(q.title || `Soal ${idx + 1}`);
       }
     });
 
+    return {
+      score,
+      wrongCount: questions.length - score,
+      wrongQuestions,
+    };
+  };
+
+  // Handler submit seluruh soal di akhir untuk membuka pembahasan dan mengirim skor + kesalahan ke guru
+  const handleSubmitQuiz = () => {
+    const incompleteTitles = questions
+      .map((q, idx) => (isQuestionComplete(q) ? null : q.title || `Soal ${idx + 1}`))
+      .filter((title): title is string => Boolean(title));
+
+    if (incompleteTitles.length > 0) {
+      setSubmitWarning(
+        `Kerjakan seluruh soal terlebih dahulu sebelum melihat pembahasan. Soal belum lengkap: ${incompleteTitles.join(', ')}.`
+      );
+      return;
+    }
+
+    setSubmitWarning(null);
+    setIsQuizSubmitted(true);
+    saveDraft(mcAnswers, tfAnswers, msAnswers, matchAnswers, true);
+
+    const { score, wrongCount, wrongQuestions } = evaluateQuiz();
     if (onScoreUpdate) {
-      onScoreUpdate(score, questions.length);
+      onScoreUpdate(score, questions.length, wrongCount, wrongQuestions);
     }
   };
 
@@ -206,41 +263,14 @@ export const LabSheetModal: React.FC<LabSheetModalProps> = ({
     setTfAnswers({});
     setMsAnswers({});
     setMatchAnswers({});
+    setIsQuizSubmitted(false);
+    setSubmitWarning(null);
     // Hapus juga draft yang tersimpan agar skor tidak tercampur
     try { localStorage.removeItem(DRAFT_KEY); } catch { /* abaikan */ }
-    if (onScoreUpdate) {
-      onScoreUpdate(0, questions.length);
-    }
   };
 
-  // Hitung jumlah jawaban benar saat ini untuk tampilan
-  let currentScore = 0;
-  questions.forEach((q) => {
-    if (q.type === 'multiple_choice') {
-      const chosenKey = mcAnswers[q.id];
-      const correctOpt = q.options.find((opt) => opt.isCorrect)?.key;
-      if (chosenKey && chosenKey === correctOpt) currentScore += 1;
-    } else if (q.type === 'true_false_table') {
-      const answersForQ = tfAnswers[q.id] || {};
-      const allCorrect = q.statements.every((st) => answersForQ[st.num] === st.correct);
-      if (allCorrect) currentScore += 1;
-    } else if (q.type === 'multiple_select') {
-      const msQ = q as MultipleSelectQuestion;
-      const chosen = msAnswers[q.id] || [];
-      const correctKeys = msQ.options.filter((o) => o.isCorrect).map((o) => o.key).sort();
-      const chosenSorted = [...chosen].sort();
-      if (correctKeys.length === chosenSorted.length && correctKeys.every((k, i) => k === chosenSorted[i])) {
-        currentScore += 1;
-      }
-    } else if (q.type === 'matching') {
-      const mQ = q as MatchingQuestion;
-      const ans = matchAnswers[q.id] || {};
-      const allPairsCorrect = mQ.pairs.every((p) => ans[p.num] === p.correctKey);
-      if (allPairsCorrect) {
-        currentScore += 1;
-      }
-    }
-  });
+  const answeredQuestionsCount = questions.filter((q) => isQuestionComplete(q)).length;
+  const { score: currentScore, wrongCount, wrongQuestions } = evaluateQuiz();
 
   const tabs = [
     { id: '1.1', label: '1.1 Reaksi Redoks' },
@@ -341,14 +371,18 @@ export const LabSheetModal: React.FC<LabSheetModalProps> = ({
                 <div>
                   <strong>Bank Latihan Formatif Elektrokimia</strong>
                   <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                    Kerjakan {questions.length} soal berikut. Nilai Anda langsung tercatat di panel guru.
+                    {isQuizSubmitted
+                      ? `Pembahasan dibuka! Skor & jumlah kesalahan Anda telah tercatat di Dashboard Guru.`
+                      : `Kerjakan seluruh ${questions.length} soal terlebih dahulu, lalu tekan "Selesai & Lihat Pembahasan" di bagian akhir.`}
                   </p>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
                   <span className="quiz-score-pill">
                     <Award size={16} />
                     <span>
-                      Skor: {currentScore} / {questions.length} Soal Selesai
+                      {isQuizSubmitted
+                        ? `Skor: ${currentScore} / ${questions.length} (Salah: ${wrongCount})`
+                        : `Terjawab: ${answeredQuestionsCount} / ${questions.length} Soal`}
                     </span>
                   </span>
                   <button
@@ -362,6 +396,43 @@ export const LabSheetModal: React.FC<LabSheetModalProps> = ({
                   </button>
                 </div>
               </div>
+
+              {/* Ringkasan Hasil & Kesalahan di Atas (muncul setelah submit) */}
+              {isQuizSubmitted && (
+                <div
+                  className={`q-explanation-panel ${
+                    wrongCount === 0 ? 'feedback-correct' : 'feedback-incorrect'
+                  }`}
+                  style={{ marginBottom: '1.25rem' }}
+                >
+                  <div className="explanation-header">
+                    {wrongCount === 0 ? (
+                      <>
+                        <CheckCircle2 size={18} />
+                        <span>Sempurna! Semua {questions.length} soal benar (0 kesalahan).</span>
+                      </>
+                    ) : (
+                      <>
+                        <AlertTriangle size={18} />
+                        <span>
+                          Skor Anda: {currentScore} / {questions.length} • Jumlah Kesalahan: {wrongCount} Soal
+                        </span>
+                      </>
+                    )}
+                  </div>
+                  <div className="explanation-steps">
+                    {wrongQuestions.length > 0 ? (
+                      <p style={{ margin: '0.25rem 0 0' }}>
+                        <strong>Soal dengan kesalahan:</strong> {wrongQuestions.join(', ')}. Simak pembahasan lengkap di setiap nomor di bawah ini.
+                      </p>
+                    ) : (
+                      <p style={{ margin: '0.25rem 0 0' }}>
+                        Seluruh soal berhasil Anda jawab dengan tepat. Nilai dan rekap sudah masuk ke Dashboard Guru.
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
 
               {/* RENDER DINAMIS SEMUA SOAL DARI BANK SOAL */}
               {questions.map((q, idx) => {
@@ -381,27 +452,33 @@ export const LabSheetModal: React.FC<LabSheetModalProps> = ({
                       <div className="q-prompt-text">{q.questionText}</div>
 
                       <div className="q-options-list">
-                        {q.options.map((opt) => (
-                          <button
-                            key={opt.key}
-                            type="button"
-                            className={`q-option-item ${
-                              chosenKey === opt.key
-                                ? opt.isCorrect
-                                  ? 'selected-correct'
-                                  : 'selected-wrong'
-                                : ''
-                            }`}
-                            onClick={() => handleSelectMCOption(q.id, opt.key)}
-                          >
-                            <span className="option-badge-key">{opt.key}</span>
-                            <span>{opt.text}</span>
-                          </button>
-                        ))}
+                        {q.options.map((opt) => {
+                          const isSelected = chosenKey === opt.key;
+                          let optionClass = '';
+                          if (isQuizSubmitted) {
+                            if (isSelected && opt.isCorrect) optionClass = 'selected-correct';
+                            else if (isSelected && !opt.isCorrect) optionClass = 'selected-wrong';
+                          } else if (isSelected) {
+                            optionClass = 'selected-pending';
+                          }
+
+                          return (
+                            <button
+                              key={opt.key}
+                              type="button"
+                              disabled={isQuizSubmitted}
+                              className={`q-option-item ${optionClass}`}
+                              onClick={() => handleSelectMCOption(q.id, opt.key)}
+                            >
+                              <span className="option-badge-key">{opt.key}</span>
+                              <span>{opt.text}</span>
+                            </button>
+                          );
+                        })}
                       </div>
 
-                      {/* Panel Pembahasan Otomatis */}
-                      {isAnswered && (
+                      {/* Panel Pembahasan hanya tampil di akhir setelah semua soal dikumpulkan */}
+                      {isQuizSubmitted && isAnswered && (
                         <div
                           className={`q-explanation-panel ${
                             isCorrect ? 'feedback-correct' : 'feedback-incorrect'
@@ -467,7 +544,7 @@ export const LabSheetModal: React.FC<LabSheetModalProps> = ({
                                   </td>
                                   <td className="tf-statement-col">
                                     <div>{item.text}</div>
-                                    {isAnsweredRow && (
+                                    {isQuizSubmitted && isAnsweredRow && (
                                       <div
                                         className={`tf-row-feedback ${
                                           isCorrectRow ? 'correct-text' : 'wrong-text'
@@ -486,8 +563,13 @@ export const LabSheetModal: React.FC<LabSheetModalProps> = ({
                                     <div className="tf-btn-group">
                                       <button
                                         type="button"
+                                        disabled={isQuizSubmitted}
                                         className={`tf-toggle-btn ${
-                                          currentVal === 'benar' ? 'active-true' : ''
+                                          currentVal === 'benar'
+                                            ? isQuizSubmitted
+                                              ? 'active-true'
+                                              : 'active-pending'
+                                            : ''
                                         }`}
                                         onClick={() => handleSelectTF(q.id, item.num, 'benar')}
                                       >
@@ -495,8 +577,13 @@ export const LabSheetModal: React.FC<LabSheetModalProps> = ({
                                       </button>
                                       <button
                                         type="button"
+                                        disabled={isQuizSubmitted}
                                         className={`tf-toggle-btn ${
-                                          currentVal === 'salah' ? 'active-false' : ''
+                                          currentVal === 'salah'
+                                            ? isQuizSubmitted
+                                              ? 'active-false'
+                                              : 'active-pending'
+                                            : ''
                                         }`}
                                         onClick={() => handleSelectTF(q.id, item.num, 'salah')}
                                       >
@@ -511,33 +598,35 @@ export const LabSheetModal: React.FC<LabSheetModalProps> = ({
                         </table>
                       </div>
 
-                      <div
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          padding: '0.5rem 0.25rem',
-                          fontSize: '0.85rem',
-                        }}
-                      >
-                        <span style={{ color: 'var(--text-secondary)' }}>
-                          Pernyataan Benar: <strong>{correctCount} dari {q.statements.length}</strong>
-                        </span>
-                        {isAllCorrect && (
-                          <span
-                            style={{
-                              color: 'var(--status-success-text)',
-                              fontWeight: 700,
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '0.3rem',
-                            }}
-                          >
-                            <CheckCircle2 size={16} />
-                            <span>Sempurna! Seluruh pernyataan telah dianalisis dengan tepat.</span>
+                      {isQuizSubmitted && (
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            padding: '0.5rem 0.25rem',
+                            fontSize: '0.85rem',
+                          }}
+                        >
+                          <span style={{ color: 'var(--text-secondary)' }}>
+                            Pernyataan Benar: <strong>{correctCount} dari {q.statements.length}</strong>
                           </span>
-                        )}
-                      </div>
+                          {isAllCorrect && (
+                            <span
+                              style={{
+                                color: 'var(--status-success-text)',
+                                fontWeight: 700,
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '0.3rem',
+                              }}
+                            >
+                              <CheckCircle2 size={16} />
+                              <span>Sempurna! Seluruh pernyataan telah dianalisis dengan tepat.</span>
+                            </span>
+                          )}
+                        </div>
+                      )}
                     </div>
                   );
                 }
@@ -570,7 +659,7 @@ export const LabSheetModal: React.FC<LabSheetModalProps> = ({
                           const isCorrectOption = opt.isCorrect;
 
                           let statusClass = '';
-                          if (isSubmitted) {
+                          if (isQuizSubmitted && isSubmitted) {
                             if (isSelected && isCorrectOption) statusClass = 'selected-correct';
                             else if (isSelected && !isCorrectOption) statusClass = 'selected-wrong';
                             else if (!isSelected && isCorrectOption) statusClass = 'highlight-missed-correct';
@@ -582,6 +671,7 @@ export const LabSheetModal: React.FC<LabSheetModalProps> = ({
                             <button
                               key={opt.key}
                               type="button"
+                              disabled={isQuizSubmitted}
                               className={`q-option-item ${statusClass}`}
                               onClick={() => handleToggleMSOption(q.id, opt.key)}
                               style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}
@@ -612,8 +702,8 @@ export const LabSheetModal: React.FC<LabSheetModalProps> = ({
                         })}
                       </div>
 
-                      {/* Info & Feedback */}
-                      {isSubmitted && (
+                      {/* Info & Feedback hanya tampil di akhir setelah submit */}
+                      {isQuizSubmitted && isSubmitted && (
                         <div
                           className={`q-explanation-panel ${
                             isAllCorrect ? 'feedback-correct' : 'feedback-incorrect'
@@ -708,7 +798,7 @@ export const LabSheetModal: React.FC<LabSheetModalProps> = ({
                                   <div style={{ fontSize: '0.88rem', fontWeight: 600, color: '#1e293b' }}>
                                     {pair.leftText}
                                   </div>
-                                  {isPairAnswered && isAllAnswered && (
+                                  {isQuizSubmitted && isPairAnswered && isAllAnswered && (
                                     <div style={{ fontSize: '0.78rem', marginTop: '4px', color: isPairCorrect ? '#16a34a' : '#dc2626', fontWeight: 600 }}>
                                       {isPairCorrect ? `✓ Pasangan tepat (${pair.correctKey})` : `✗ Belum tepat. Kunci: ${pair.correctKey}`}
                                     </div>
@@ -725,6 +815,7 @@ export const LabSheetModal: React.FC<LabSheetModalProps> = ({
                                     <button
                                       key={opt.key}
                                       type="button"
+                                      disabled={isQuizSubmitted}
                                       onClick={() => handleSelectMatch(q.id, pair.num, opt.key)}
                                       style={{
                                         width: '32px',
@@ -750,8 +841,8 @@ export const LabSheetModal: React.FC<LabSheetModalProps> = ({
                         })}
                       </div>
 
-                      {/* Feedback Menjodohkan */}
-                      {isAllAnswered && (
+                      {/* Feedback Menjodohkan hanya tampil di akhir setelah submit */}
+                      {isQuizSubmitted && isAllAnswered && (
                         <div
                           className={`q-explanation-panel ${
                             isAllCorrect ? 'feedback-correct' : 'feedback-incorrect'
@@ -786,7 +877,7 @@ export const LabSheetModal: React.FC<LabSheetModalProps> = ({
                 return null;
               })}
 
-              {/* Box Selesai & Motivasi Belajar */}
+              {/* Box Submit di Akhir / Ringkasan Skor & Kesalahan */}
               <div className="modal-finish-box">
                 <div
                   style={{
@@ -803,32 +894,86 @@ export const LabSheetModal: React.FC<LabSheetModalProps> = ({
                 >
                   <Sparkles size={24} />
                 </div>
-                <h4>
-                  {currentScore === questions.length
-                    ? `Luar Biasa! Seluruh ${questions.length} Soal Berhasil Dituntaskan!`
-                    : `Skor Anda: ${currentScore} dari ${questions.length} Soal`}
-                </h4>
-                <p>
-                  Hasil latihan Anda otomatis terekam dan dapat dipantau oleh guru di Panel Guru ChemVerse.
-                </p>
-                <div style={{ display: 'flex', justifyContent: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-lg"
-                    onClick={onClose}
-                  >
-                    <CheckCircle2 size={18} />
-                    <span>Kembali ke Beranda ChemVerse</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-lg"
-                    onClick={handleResetQuiz}
-                  >
-                    <RotateCcw size={16} />
-                    <span>Ulangi Seluruh Soal</span>
-                  </button>
-                </div>
+
+                {!isQuizSubmitted ? (
+                  <>
+                    <h4>
+                      {answeredQuestionsCount === questions.length
+                        ? `Seluruh ${questions.length} Soal Sudah Terjawab!`
+                        : `Progress Pengerjaan: ${answeredQuestionsCount} dari ${questions.length} Soal`}
+                    </h4>
+                    <p>
+                      Kerjakan semua soal terlebih dahulu, lalu tekan tombol di bawah untuk melihat pembahasan lengkap sekaligus mengirim skor dan rekap kesalahan Anda ke Dashboard Guru.
+                    </p>
+                    {submitWarning && (
+                      <div
+                        role="alert"
+                        style={{
+                          margin: '0 auto 1rem',
+                          maxWidth: '560px',
+                          padding: '0.7rem 1rem',
+                          borderRadius: '10px',
+                          backgroundColor: '#fef2f2',
+                          border: '1px solid #fecaca',
+                          color: '#b91c1c',
+                          fontSize: '0.85rem',
+                          fontWeight: 600,
+                        }}
+                      >
+                        {submitWarning}
+                      </div>
+                    )}
+                    <div style={{ display: 'flex', justifyContent: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-lg"
+                        onClick={handleSubmitQuiz}
+                      >
+                        <CheckCircle2 size={18} />
+                        <span>Selesai &amp; Lihat Pembahasan</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-lg"
+                        onClick={handleResetQuiz}
+                      >
+                        <RotateCcw size={16} />
+                        <span>Reset Jawaban</span>
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <h4>
+                      {wrongCount === 0
+                        ? `Luar Biasa! Semua ${questions.length} Soal Benar (0 Kesalahan)!`
+                        : `Skor Akhir: ${currentScore} / ${questions.length} • Kesalahan: ${wrongCount} Soal`}
+                    </h4>
+                    <p>
+                      {wrongQuestions.length > 0
+                        ? `Soal dengan kesalahan: ${wrongQuestions.join(', ')}. Hasil skor dan kesalahan ini sudah tersinkronisasi ke Dashboard Guru.`
+                        : 'Hasil latihan Anda otomatis terekam dan dapat dipantau oleh guru di Panel Guru ChemVerse.'}
+                    </p>
+                    <div style={{ display: 'flex', justifyContent: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-lg"
+                        onClick={onClose}
+                      >
+                        <CheckCircle2 size={18} />
+                        <span>Kembali ke Beranda ChemVerse</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-lg"
+                        onClick={handleResetQuiz}
+                      >
+                        <RotateCcw size={16} />
+                        <span>Ulangi Seluruh Soal</span>
+                      </button>
+                    </div>
+                  </>
+                )}
               </div>
             </div>
           )}

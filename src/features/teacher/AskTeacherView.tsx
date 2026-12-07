@@ -244,7 +244,7 @@ export const AskTeacherView: React.FC<AskTeacherViewProps> = ({
 
     const updated: TeacherQuestion = {
       ...target,
-      status: isTeacherSender ? 'answered' : target.status,
+      status: isTeacherSender ? 'answered' : 'waiting',
       replies: [...target.replies, newReply],
     };
 

@@ -524,6 +524,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                     <th>Kelas</th>
                     <th>Waktu Login</th>
                     <th>Skor Diperoleh</th>
+                    <th>Kesalahan</th>
                     <th>Persentase</th>
                     <th>Status Pengerjaan</th>
                   </tr>
@@ -533,6 +534,12 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                     filteredStudents.map((s, idx) => {
                       const percent = Math.round((s.score / (s.maxScore || 1)) * 100);
                       const isComplete = s.status === 'Selesai Latihan';
+                      const wrongCount =
+                        typeof s.wrongCount === 'number'
+                          ? s.wrongCount
+                          : isComplete
+                          ? Math.max(0, (s.maxScore || 1) - s.score)
+                          : null;
 
                       return (
                         <tr key={s.id}>
@@ -553,6 +560,28 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                             <span className="table-score-val">
                               {s.score} / {s.maxScore}
                             </span>
+                          </td>
+                          <td>
+                            {wrongCount === null ? (
+                              <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                                Belum selesai
+                              </span>
+                            ) : (
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem' }}>
+                                <span
+                                  className={`table-percent-badge ${
+                                    wrongCount === 0 ? 'badge-high' : 'badge-mid'
+                                  }`}
+                                >
+                                  {wrongCount} Salah
+                                </span>
+                                {s.wrongQuestions && s.wrongQuestions.length > 0 && (
+                                  <span style={{ fontSize: '0.72rem', color: '#b91c1c' }}>
+                                    {s.wrongQuestions.join(', ')}
+                                  </span>
+                                )}
+                              </div>
+                            )}
                           </td>
                           <td>
                             <span
@@ -578,7 +607,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                     })
                   ) : (
                     <tr>
-                      <td colSpan={7} style={{ textAlign: 'center', padding: '2.5rem 1rem' }}>
+                      <td colSpan={8} style={{ textAlign: 'center', padding: '2.5rem 1rem' }}>
                         <p style={{ margin: 0, color: 'var(--text-muted)' }}>
                           Tidak ada siswa yang sesuai dengan filter pencarian.
                         </p>

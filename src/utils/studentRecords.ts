@@ -11,6 +11,8 @@ export interface StudentRecord {
   loginTime: string;
   score: number;
   maxScore: number;
+  wrongCount?: number;
+  wrongQuestions?: string[];
   status: 'Sedang Belajar' | 'Selesai Latihan';
   completedQuestionsCount: number;
   attempts?: { attemptId: string; timestamp: string; score: number; maxScore: number }[];
@@ -157,16 +159,25 @@ export const studentRecordStore = {
     return list;
   },
 
-  updateScore(id: string, score: number, maxScore: number = 4): StudentRecord[] {
+  updateScore(
+    id: string,
+    score: number,
+    maxScore: number = 4,
+    wrongCount?: number,
+    wrongQuestions?: string[]
+  ): StudentRecord[] {
     const list = this.getAll();
     // Cari berdasarkan id unik atau uid, fallback ke nama
     const existing = list.find((s) => s.id === id || s.uid === id || s.name.toLowerCase() === id.toLowerCase());
 
     if (existing) {
+      const computedWrong = typeof wrongCount === 'number' ? wrongCount : Math.max(0, maxScore - score);
       existing.score = score;
       existing.maxScore = maxScore;
-      existing.completedQuestionsCount = Math.max(existing.completedQuestionsCount, score);
-      existing.status = score >= maxScore ? 'Selesai Latihan' : 'Sedang Belajar';
+      existing.wrongCount = computedWrong;
+      existing.wrongQuestions = wrongQuestions ?? existing.wrongQuestions ?? [];
+      existing.completedQuestionsCount = maxScore;
+      existing.status = 'Selesai Latihan';
 
       // Tambahkan ke riwayat percobaan
       if (!existing.attempts) existing.attempts = [];
@@ -250,12 +261,21 @@ export function exportStudentsToExcel(students: StudentRecord[]): void {
     'Waktu Login Terakhir',
     'Skor Diperoleh',
     'Skor Maksimal',
+    'Jumlah Kesalahan',
+    'Soal Salah',
     'Persentase Nilai',
     'Status Pengerjaan',
   ];
 
   const rows = students.map((s, idx) => {
     const percent = Math.round((s.score / (s.maxScore || 1)) * 100);
+    const wrongCount =
+      typeof s.wrongCount === 'number'
+        ? s.wrongCount
+        : s.status === 'Selesai Latihan'
+        ? Math.max(0, s.maxScore - s.score)
+        : 0;
+    const wrongList = (s.wrongQuestions || []).join(', ');
     return [
       idx + 1,
       `"${s.name.replace(/"/g, '""')}"`,
@@ -263,6 +283,8 @@ export function exportStudentsToExcel(students: StudentRecord[]): void {
       `"${s.loginTime}"`,
       s.score,
       s.maxScore,
+      wrongCount,
+      `"${wrongList.replace(/"/g, '""')}"`,
       `"${percent}%"`,
       `"${s.status}"`,
     ];

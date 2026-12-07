@@ -130,8 +130,22 @@ function App() {
 
     initCloudData();
 
+    const unsubscribeTeacherQuestions = firebaseService.subscribeTeacherQuestions((cloudList) => {
+      if (isMounted && cloudList.length > 0) {
+        setTeacherQuestions(cloudList);
+      }
+    });
+
+    const unsubscribeStudents = firebaseService.subscribeStudents((cloudList) => {
+      if (isMounted && cloudList.length > 0) {
+        setStudents(cloudList);
+      }
+    });
+
     return () => {
       isMounted = false;
+      unsubscribeTeacherQuestions();
+      unsubscribeStudents();
     };
   }, []);
 
@@ -230,14 +244,25 @@ function App() {
   };
 
   /**
-   * Handler saat siswa memperoleh skor baru di LabSheetModal
+   * Handler saat siswa memperoleh skor & rincian kesalahan di akhir kuis LabSheetModal
    */
-  const handleStudentScoreUpdate = (score: number, maxScore: number) => {
+  const handleStudentScoreUpdate = (
+    score: number,
+    maxScore: number,
+    wrongCount?: number,
+    wrongQuestions?: string[]
+  ) => {
     if (userProfile && userProfile.role === 'student') {
-      const updated = studentRecordStore.updateScore(userProfile.name, score, maxScore);
+      const updated = studentRecordStore.updateScore(
+        userProfile.name,
+        score,
+        maxScore,
+        wrongCount,
+        wrongQuestions
+      );
       setStudents(updated);
 
-      // Sinkronkan nilai terbaru ke Cloud Firestore jika terhubung
+      // Sinkronkan nilai dan kesalahan terbaru ke Cloud Firestore jika terhubung
       if (isFirebaseConfigured) {
         const currentStudent = updated.find((s) => s.name === userProfile.name);
         if (currentStudent) {
@@ -505,6 +530,7 @@ function App() {
           onClose={() => setIsLabSheetOpen(false)}
           questions={questions}
           onScoreUpdate={handleStudentScoreUpdate}
+          studentId={userProfile.email || userProfile.name}
         />
       )}
 

@@ -206,6 +206,49 @@ export const INITIAL_QUESTIONS: TeacherQuestion[] = [
 
 export const STORAGE_KEY_TEACHER_QUESTIONS = 'chemverse_teacher_questions_v3';
 
+const LEGACY_TEACHER_MAP: Record<string, { id: string; name: string }> = {
+  'guru-ratna': { id: 'guru-anisah', name: 'Anisah Rachmawati, S.Pd' },
+  'dra. hj. ratna juwita, m.pd.': { id: 'guru-anisah', name: 'Anisah Rachmawati, S.Pd' },
+  'guru-fauzi': { id: 'guru-affriza', name: 'Affriza Sefi Azzahra, S.Pd' },
+  'ahmad fauzi, s.si., m.sc.': { id: 'guru-affriza', name: 'Affriza Sefi Azzahra, S.Pd' },
+  'guru-nurul': { id: 'guru-fatimatuz', name: 'Siti Fatimatuz Zahroh, S.Pd' },
+  'nurul hidayati, s.pd.': { id: 'guru-fatimatuz', name: 'Siti Fatimatuz Zahroh, S.Pd' },
+};
+
+function mapLegacyTeacherName(rawName: string): string {
+  const mapped = LEGACY_TEACHER_MAP[rawName.trim().toLowerCase()];
+  return mapped ? mapped.name : rawName;
+}
+
+/**
+ * Menormalkan data pertanyaan agar tidak lagi menggunakan nama guru lama (Ratna/Fauzi/Nurul)
+ */
+export function normalizeTeacherQuestion(question: TeacherQuestion): TeacherQuestion {
+  const byId = LEGACY_TEACHER_MAP[question.teacherId.trim().toLowerCase()];
+  const byName = LEGACY_TEACHER_MAP[question.teacherName.trim().toLowerCase()];
+  const target = byId || byName;
+
+  const normalizedReplies = (question.replies || []).map((reply) => ({
+    ...reply,
+    senderName: reply.senderType === 'teacher' ? mapLegacyTeacherName(reply.senderName) : reply.senderName,
+    content: reply.content
+      .replace(/Bu Ratna/g, 'Bu Anisah')
+      .replace(/Pak Fauzi/g, 'Bu Affriza')
+      .replace(/Bu Nurul/g, 'Bu Fatimatuz'),
+  }));
+
+  return {
+    ...question,
+    teacherId: target ? target.id : question.teacherId,
+    teacherName: target ? target.name : mapLegacyTeacherName(question.teacherName),
+    content: question.content
+      .replace(/Bu Ratna/g, 'Bu Anisah')
+      .replace(/Pak Fauzi/g, 'Bu Affriza')
+      .replace(/Bu Nurul/g, 'Bu Fatimatuz'),
+    replies: normalizedReplies,
+  };
+}
+
 /**
  * Membaca daftar pertanyaan dari localStorage atau mengembalikan INITIAL_QUESTIONS
  */
@@ -214,7 +257,10 @@ export function getSavedQuestions(): TeacherQuestion[] {
     if (typeof window !== 'undefined' && window.localStorage) {
       const saved = localStorage.getItem(STORAGE_KEY_TEACHER_QUESTIONS);
       if (saved) {
-        return JSON.parse(saved);
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          return parsed.map((q) => normalizeTeacherQuestion(q as TeacherQuestion));
+        }
       }
     }
   } catch (err) {

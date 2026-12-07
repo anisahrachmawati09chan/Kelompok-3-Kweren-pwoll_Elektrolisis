@@ -5,9 +5,12 @@ import {
   getDocs,
   setDoc,
   deleteDoc,
+  onSnapshot,
   serverTimestamp,
   query,
   orderBy,
+  type QueryDocumentSnapshot,
+  type DocumentData,
 } from 'firebase/firestore';
 import { db, isFirebaseConfigured } from '../config/firebase';
 import type { StudentRecord, UserProfile } from '../utils/studentRecords';
@@ -15,7 +18,11 @@ import { studentRecordStore } from '../utils/studentRecords';
 import type { QuizQuestion } from '../data/questionsData';
 import { DEFAULT_QUESTIONS, questionStore } from '../data/questionsData';
 import type { TeacherQuestion } from '../features/teacher/teacherData';
-import { getSavedQuestions, saveQuestions } from '../features/teacher/teacherData';
+import {
+  getSavedQuestions,
+  normalizeTeacherQuestion,
+  saveQuestions,
+} from '../features/teacher/teacherData';
 
 const COLLECTION_USERS = 'chemverse_users';
 const COLLECTION_STUDENTS = 'chemverse_students';
@@ -146,6 +153,8 @@ export const firebaseService = {
             loginTime: student.loginTime,
             score: student.score,
             maxScore: student.maxScore,
+            wrongCount: student.wrongCount ?? 0,
+            wrongQuestions: student.wrongQuestions ?? [],
             status: student.status,
             completedQuestionsCount: student.completedQuestionsCount,
             attempts: student.attempts || [],
@@ -188,11 +197,14 @@ export const firebaseService = {
         const data = d.data();
         list.push({
           id: data.id || d.id,
+          uid: data.uid || undefined,
           name: data.name,
           className: data.className,
           loginTime: data.loginTime || '',
           score: data.score || 0,
           maxScore: data.maxScore || 4,
+          wrongCount: typeof data.wrongCount === 'number' ? data.wrongCount : undefined,
+          wrongQuestions: Array.isArray(data.wrongQuestions) ? data.wrongQuestions : undefined,
           status: data.status || 'Sedang Belajar',
           completedQuestionsCount: data.completedQuestionsCount || 0,
         });
@@ -202,6 +214,45 @@ export const firebaseService = {
     } catch (err) {
       console.warn('⚠️ Gagal mengambil data siswa dari Firestore, menggunakan data lokal:', err);
       return studentRecordStore.getAll();
+    }
+  },
+
+  /**
+   * Berlangganan pembaruan data siswa secara real-time dari Cloud Firestore
+   */
+  subscribeStudents(onUpdate: (students: StudentRecord[]) => void): () => void {
+    if (!db || !isFirebaseConfigured) return () => {};
+    try {
+      const q = query(collection(db, COLLECTION_STUDENTS), orderBy('loginTime', 'desc'));
+      return onSnapshot(
+        q,
+        (snapshot) => {
+          if (snapshot.empty) return;
+          const list: StudentRecord[] = [];
+          snapshot.forEach((d) => {
+            const data = d.data();
+            list.push({
+              id: data.id || d.id,
+              uid: data.uid || undefined,
+              name: data.name,
+              className: data.className,
+              loginTime: data.loginTime || '',
+              score: data.score || 0,
+              maxScore: data.maxScore || 4,
+              wrongCount: typeof data.wrongCount === 'number' ? data.wrongCount : undefined,
+              wrongQuestions: Array.isArray(data.wrongQuestions) ? data.wrongQuestions : undefined,
+              status: data.status || 'Sedang Belajar',
+              completedQuestionsCount: data.completedQuestionsCount || 0,
+            });
+          });
+          onUpdate(list);
+        },
+        (err) => {
+          console.warn('⚠️ Listener data siswa Firestore terhenti:', err);
+        }
+      );
+    } catch {
+      return () => {};
     }
   },
 
@@ -292,26 +343,28 @@ export const firebaseService = {
         ...(r.formulaNotes ? { formulaNotes: r.formulaNotes } : {}),
       }));
 
-      await setDoc(
-        qDocRef,
-        {
-          id: question.id,
-          studentName: question.studentName,
-          studentClass: question.studentClass,
-          teacherId: question.teacherId,
-          teacherName: question.teacherName,
-          topic: question.topic,
-          title: question.title,
-          content: question.content,
-          status: question.status,
-          createdAt: question.createdAt,
-          createdAtMs: question.createdAtMs ?? 0,
-          replies: sanitizedReplies,
-          likes: question.likes ?? 0,
-          pinned: Boolean(question.pinned),
-          updatedAt: serverTimestamp(),
-        },
-        { merge: true }
+      await withFirestoreTimeout(
+        setDoc(
+          qDocRef,
+          {
+            id: question.id,
+            studentName: question.studentName,
+            studentClass: question.studentClass,
+            teacherId: question.teacherId,
+            teacherName: question.teacherName,
+            topic: question.topic,
+            title: question.title,
+            content: question.content,
+            status: question.status,
+            createdAt: question.createdAt,
+            createdAtMs: question.createdAtMs ?? 0,
+            replies: sanitizedReplies,
+            likes: question.likes ?? 0,
+            pinned: Boolean(question.pinned),
+            updatedAt: serverTimestamp(),
+          },
+          { merge: true }
+        )
       );
       return true;
     } catch (err) {
@@ -329,7 +382,7 @@ export const firebaseService = {
     }
 
     try {
-      await deleteDoc(doc(db, COLLECTION_TEACHER_QUESTIONS, questionId));
+      await withFirestoreTimeout(deleteDoc(doc(db, COLLECTION_TEACHER_QUESTIONS, questionId)));
       return true;
     } catch (err) {
       console.warn('⚠️ Gagal menghapus pertanyaan siswa dari Firestore:', err);
@@ -346,25 +399,25 @@ export const firebaseService = {
     }
 
     try {
-      const snapshot = await getDocs(collection(db, COLLECTION_TEACHER_QUESTIONS));
+      const snapshot = await withFirestoreTimeout(
+        getDocs(collection(db, COLLECTION_TEACHER_QUESTIONS))
+      );
 
       if (snapshot.empty) {
         const localList = getSavedQuestions();
-        for (const item of localList) {
-          await this.saveTeacherQuestionToCloud(item);
-        }
+        void Promise.allSettled(localList.map((item) => this.saveTeacherQuestionToCloud(item)));
         return localList;
       }
 
       const cloudList: TeacherQuestion[] = [];
-      snapshot.forEach((d) => {
+      snapshot.forEach((d: QueryDocumentSnapshot<DocumentData>) => {
         const data = d.data();
-        cloudList.push({
+        const rawQuestion: TeacherQuestion = {
           id: data.id || d.id,
           studentName: data.studentName || 'Siswa',
           studentClass: data.studentClass || 'Kelas 12 IPA',
-          teacherId: data.teacherId || 'guru-ratna',
-          teacherName: data.teacherName || 'Dra. Hj. Ratna Juwita, M.Pd.',
+          teacherId: data.teacherId || 'guru-anisah',
+          teacherName: data.teacherName || 'Anisah Rachmawati, S.Pd',
           topic: data.topic || '',
           title: data.title || '',
           content: data.content || '',
@@ -374,7 +427,15 @@ export const firebaseService = {
           replies: Array.isArray(data.replies) ? data.replies : [],
           likes: typeof data.likes === 'number' ? data.likes : 0,
           pinned: Boolean(data.pinned),
-        });
+        };
+        const normalized = normalizeTeacherQuestion(rawQuestion);
+        if (
+          normalized.teacherId !== rawQuestion.teacherId ||
+          normalized.teacherName !== rawQuestion.teacherName
+        ) {
+          void this.saveTeacherQuestionToCloud(normalized);
+        }
+        cloudList.push(normalized);
       });
 
       cloudList.sort((a, b) => (b.createdAtMs ?? 0) - (a.createdAtMs ?? 0));
@@ -383,6 +444,50 @@ export const firebaseService = {
     } catch (err) {
       console.warn('⚠️ Gagal mengambil pertanyaan siswa dari Firestore, menggunakan data lokal:', err);
       return getSavedQuestions();
+    }
+  },
+
+  /**
+   * Berlangganan pembaruan pertanyaan & balasan guru secara real-time dari Cloud Firestore
+   */
+  subscribeTeacherQuestions(onUpdate: (questions: TeacherQuestion[]) => void): () => void {
+    if (!db || !isFirebaseConfigured) return () => {};
+    try {
+      return onSnapshot(
+        collection(db, COLLECTION_TEACHER_QUESTIONS),
+        (snapshot) => {
+          if (snapshot.empty) return;
+          const cloudList: TeacherQuestion[] = [];
+          snapshot.forEach((d: QueryDocumentSnapshot<DocumentData>) => {
+            const data = d.data();
+            const rawQuestion: TeacherQuestion = {
+              id: data.id || d.id,
+              studentName: data.studentName || 'Siswa',
+              studentClass: data.studentClass || 'Kelas 12 IPA',
+              teacherId: data.teacherId || 'guru-anisah',
+              teacherName: data.teacherName || 'Anisah Rachmawati, S.Pd',
+              topic: data.topic || '',
+              title: data.title || '',
+              content: data.content || '',
+              status: data.status === 'waiting' ? 'waiting' : 'answered',
+              createdAt: data.createdAt || '',
+              createdAtMs: typeof data.createdAtMs === 'number' ? data.createdAtMs : 0,
+              replies: Array.isArray(data.replies) ? data.replies : [],
+              likes: typeof data.likes === 'number' ? data.likes : 0,
+              pinned: Boolean(data.pinned),
+            };
+            cloudList.push(normalizeTeacherQuestion(rawQuestion));
+          });
+          cloudList.sort((a, b) => (b.createdAtMs ?? 0) - (a.createdAtMs ?? 0));
+          saveQuestions(cloudList);
+          onUpdate(cloudList);
+        },
+        (err) => {
+          console.warn('⚠️ Listener Tanya Guru Firestore terhenti:', err);
+        }
+      );
+    } catch {
+      return () => {};
     }
   },
 };

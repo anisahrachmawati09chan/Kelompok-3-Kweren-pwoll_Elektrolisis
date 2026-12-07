@@ -757,7 +757,7 @@ return (
                 placeholder={
                   role === 'student'
                       ? 'Contoh: siswa@gmail.com, elsa, atau Elsa'
-                      : 'Contoh: guru@sekolah.sch.id, rahmawati'
+                      : 'Contoh: guru@sekolah.sch.id, anisah_guru, atau affriza'
                 }
                 value={identifier}
                 onChange={(e) => {

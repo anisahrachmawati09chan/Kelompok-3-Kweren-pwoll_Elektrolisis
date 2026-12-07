@@ -1656,6 +1656,19 @@
   border-color: var(--border-hover);
 }
 
+.q-option-item.selected-pending {
+  background-color: #eef2ff;
+  border-color: #6366f1;
+  color: #312e81;
+  font-weight: 600;
+}
+
+.q-option-item.selected-pending .option-badge-key {
+  background-color: #4f46e5;
+  color: #ffffff;
+  border-color: #4f46e5;
+}
+
 .q-option-item.selected-correct {
   background-color: var(--status-success-bg);
   border-color: var(--status-success);
@@ -1837,6 +1850,12 @@
 
 .tf-toggle-btn:hover {
   background-color: #f1f5f9;
+}
+
+.tf-toggle-btn.active-pending {
+  background-color: #4f46e5;
+  border-color: #4f46e5;
+  color: #ffffff;
 }
 
 .tf-toggle-btn.active-true {
