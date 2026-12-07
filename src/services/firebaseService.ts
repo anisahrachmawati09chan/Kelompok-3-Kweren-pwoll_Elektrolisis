@@ -4,6 +4,7 @@ import {
   getDoc,
   getDocs,
   setDoc,
+  deleteDoc,
   serverTimestamp,
   query,
   orderBy,
@@ -13,10 +14,13 @@ import type { StudentRecord, UserProfile } from '../utils/studentRecords';
 import { studentRecordStore } from '../utils/studentRecords';
 import type { QuizQuestion } from '../data/questionsData';
 import { DEFAULT_QUESTIONS, questionStore } from '../data/questionsData';
+import type { TeacherQuestion } from '../features/teacher/teacherData';
+import { getSavedQuestions, saveQuestions } from '../features/teacher/teacherData';
 
 const COLLECTION_USERS = 'chemverse_users';
 const COLLECTION_STUDENTS = 'chemverse_students';
 const COLLECTION_QUESTIONS = 'chemverse_questions';
+const COLLECTION_TEACHER_QUESTIONS = 'chemverse_teacher_questions';
 const CURRENT_QUESTIONS_BANK_VERSION = 4;
 
 /**
@@ -237,6 +241,120 @@ export const firebaseService = {
     } catch (err) {
       console.warn('⚠️ Gagal mengambil bank soal dari Firestore:', err);
       return questionStore.getQuestions();
+    }
+  },
+
+  /**
+   * Menyimpan atau memperbarui satu pertanyaan diskusi siswa ke Cloud Firestore
+   */
+  async saveTeacherQuestionToCloud(question: TeacherQuestion): Promise<boolean> {
+    if (!db || !isFirebaseConfigured) {
+      return false;
+    }
+
+    try {
+      const qDocRef = doc(db, COLLECTION_TEACHER_QUESTIONS, question.id);
+      const sanitizedReplies = (question.replies || []).map((r) => ({
+        id: r.id,
+        senderType: r.senderType,
+        senderName: r.senderName,
+        senderRole: r.senderRole,
+        content: r.content,
+        timestamp: r.timestamp,
+        ...(r.formulaNotes ? { formulaNotes: r.formulaNotes } : {}),
+      }));
+
+      await setDoc(
+        qDocRef,
+        {
+          id: question.id,
+          studentName: question.studentName,
+          studentClass: question.studentClass,
+          teacherId: question.teacherId,
+          teacherName: question.teacherName,
+          topic: question.topic,
+          title: question.title,
+          content: question.content,
+          status: question.status,
+          createdAt: question.createdAt,
+          createdAtMs: question.createdAtMs ?? 0,
+          replies: sanitizedReplies,
+          likes: question.likes ?? 0,
+          pinned: Boolean(question.pinned),
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
+      return true;
+    } catch (err) {
+      console.warn('⚠️ Gagal menyimpan pertanyaan siswa ke Firestore:', err);
+      return false;
+    }
+  },
+
+  /**
+   * Menghapus pertanyaan diskusi siswa dari Cloud Firestore
+   */
+  async deleteTeacherQuestionFromCloud(questionId: string): Promise<boolean> {
+    if (!db || !isFirebaseConfigured) {
+      return false;
+    }
+
+    try {
+      await deleteDoc(doc(db, COLLECTION_TEACHER_QUESTIONS, questionId));
+      return true;
+    } catch (err) {
+      console.warn('⚠️ Gagal menghapus pertanyaan siswa dari Firestore:', err);
+      return false;
+    }
+  },
+
+  /**
+   * Mengambil seluruh pertanyaan diskusi siswa dari Cloud Firestore
+   */
+  async fetchTeacherQuestionsFromCloud(): Promise<TeacherQuestion[]> {
+    if (!db || !isFirebaseConfigured) {
+      return getSavedQuestions();
+    }
+
+    try {
+      const snapshot = await getDocs(collection(db, COLLECTION_TEACHER_QUESTIONS));
+
+      if (snapshot.empty) {
+        const localList = getSavedQuestions();
+        for (const item of localList) {
+          await this.saveTeacherQuestionToCloud(item);
+        }
+        return localList;
+      }
+
+      const cloudList: TeacherQuestion[] = [];
+      snapshot.forEach((d) => {
+        const data = d.data();
+        cloudList.push({
+          id: data.id || d.id,
+          studentName: data.studentName || 'Siswa',
+          studentClass: data.studentClass || 'Kelas 12 IPA',
+          teacherId: data.teacherId || 'guru-ratna',
+          teacherName: data.teacherName || 'Dra. Hj. Ratna Juwita, M.Pd.',
+          topic: data.topic || '',
+          title: data.title || '',
+          content: data.content || '',
+          status: data.status === 'waiting' ? 'waiting' : 'answered',
+          createdAt: data.createdAt || '',
+          createdAtMs: typeof data.createdAtMs === 'number' ? data.createdAtMs : 0,
+          replies: Array.isArray(data.replies) ? data.replies : [],
+          likes: typeof data.likes === 'number' ? data.likes : 0,
+          pinned: Boolean(data.pinned),
+        });
+      });
+
+      cloudList.sort((a, b) => (b.createdAtMs ?? 0) - (a.createdAtMs ?? 0));
+      saveQuestions(cloudList);
+      return cloudList;
+    } catch (err) {
+      console.warn('⚠️ Gagal mengambil pertanyaan siswa dari Firestore, menggunakan data lokal:', err);
+      return getSavedQuestions();
     }
   },
 };
