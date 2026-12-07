@@ -1,5 +1,5 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
-import { getFirestore, type Firestore } from 'firebase/firestore';
+import { getFirestore, initializeFirestore, type Firestore } from 'firebase/firestore';
 import { getAuth, type Auth } from 'firebase/auth';
 
 /**
@@ -33,7 +33,15 @@ let authInstance: Auth | null = null;
 if (isFirebaseConfigured) {
   try {
     appInstance = !getApps().length ? initializeApp(firebaseConfig) : getApp();
-    dbInstance = getFirestore(appInstance);
+    // Gunakan experimentalAutoDetectLongPolling agar Firestore tetap terhubung di browser
+    // dengan proteksi privasi ketat (seperti Firefox Enhanced Tracking Protection) atau proxy
+    try {
+      dbInstance = initializeFirestore(appInstance, {
+        experimentalAutoDetectLongPolling: true,
+      });
+    } catch {
+      dbInstance = getFirestore(appInstance);
+    }
     authInstance = getAuth(appInstance);
     console.log('✅ Firebase berhasil diinisialisasi untuk ChemVerse:', firebaseConfig.projectId);
   } catch (error) {

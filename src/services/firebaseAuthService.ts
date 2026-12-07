@@ -57,7 +57,8 @@ function parseAuthErrorMessage(errorCode: string, defaultMsg: string): { message
       hint = 'Izinkan pop-up untuk localhost (di Safari: Safari → Settings → Websites → Pop-up Windows → Allow), atau coba tombol "Pilih Akun Google (Redirect)" di atas, atau buka di Chrome.';
       break;
     case 'auth/cancelled-popup-request':
-      message = 'Permintaan masuk Google dibatalkan karena ada popup lain yang sedang diproses.';
+      message = 'Permintaan masuk Google dibatalkan karena ada jendela popup lain yang masih aktif.';
+      hint = 'Tutup popup Google yang terbuka atau tunggu sebentar lalu coba klik lagi.';
       break;
     case 'auth/operation-not-allowed':
     case 'auth/configuration-not-found':
@@ -65,9 +66,9 @@ function parseAuthErrorMessage(errorCode: string, defaultMsg: string): { message
       hint = 'Buka Firebase Console > Authentication > tab "Sign-in method" > Aktifkan "Email/Password" dan "Google".';
       break;
     case 'auth/unauthorized-domain': {
-      const currentHost = typeof window !== 'undefined' ? window.location.hostname : 'domain ini';
+      const currentHost = typeof window !== 'undefined' ? window.location.hostname : 'domain web Anda';
       message = `Domain "${currentHost}" belum diizinkan oleh Firebase.`;
-      hint = `Buka Firebase Console > Authentication > Settings > Authorized domains > Tambahkan "${currentHost}".`;
+      hint = `Buka Firebase Console > Authentication > tab "Settings" > "Authorized domains" > Tambahkan "${currentHost}".`;
       break;
     }
     case 'auth/network-request-failed':
@@ -90,6 +91,8 @@ function parseAuthErrorMessage(errorCode: string, defaultMsg: string): { message
   return { message, code: errorCode, hint };
 }
 
+// Penjaga agar signInWithPopup tidak dipanggil bersamaan (mencegah auth/cancelled-popup-request)
+let googlePopupInFlight: Promise<FirebaseAuthResult> | null = null;
 const GOOGLE_REDIRECT_STORAGE_KEY = 'chemverse_google_redirect_pending';
 const FIRESTORE_SYNC_TIMEOUT_MS = 2500;
 
@@ -166,6 +169,7 @@ async function syncGoogleUserProfile(
     void firebaseService
       .saveStudentToCloud({
         id: `std-${user.uid.slice(0, 8)}`,
+        uid: user.uid,
         name: userProfile.name,
         className: userProfile.className,
         loginTime: new Date().toISOString().replace('T', ' ').slice(0, 16),
@@ -211,21 +215,32 @@ export const firebaseAuthService = {
       };
     }
 
-    try {
-      const provider = createGoogleProvider();
-      const credential = await signInWithPopup(auth, provider);
-      return await syncGoogleUserProfile(credential.user, role, defaultClass);
-    } catch (error: unknown) {
-      const err = error as { code?: string; message?: string };
-      console.warn('⚠️ Gagal login Google:', err);
-      const errInfo = parseAuthErrorMessage(err.code || '', err.message || 'Gagal masuk dengan Google.');
-      return {
-        success: false,
-        message: errInfo.message,
-        code: errInfo.code,
-        hint: errInfo.hint,
-      };
+    if (googlePopupInFlight) {
+      return googlePopupInFlight;
     }
+
+    const authInstance = auth;
+    googlePopupInFlight = (async (): Promise<FirebaseAuthResult> => {
+      try {
+        const provider = createGoogleProvider();
+        const credential = await signInWithPopup(authInstance, provider);
+        return await syncGoogleUserProfile(credential.user, role, defaultClass);
+      } catch (error: unknown) {
+        const err = error as { code?: string; message?: string };
+        console.warn('⚠️ Gagal login Google:', err);
+        const errInfo = parseAuthErrorMessage(err.code || '', err.message || 'Gagal masuk dengan Google.');
+        return {
+          success: false,
+          message: errInfo.message,
+          code: errInfo.code,
+          hint: errInfo.hint,
+        };
+      } finally {
+        googlePopupInFlight = null;
+      }
+    })();
+
+    return googlePopupInFlight;
   },
 
   /**
@@ -361,25 +376,21 @@ export const firebaseAuthService = {
             email: formattedEmail,
           };
 
-    // Simpan ke Firestore jika terhubung
-    try {
-      if (isFirebaseConfigured) {
-        await firebaseService.saveUserProfile(fakeUid, profile);
-        if (profile.role === 'student') {
-          await firebaseService.saveStudentToCloud({
-            id: `std-${fakeUid.slice(0, 8)}`,
-            name: profile.name,
-            className: profile.className,
-            loginTime: new Date().toISOString().replace('T', ' ').slice(0, 16),
-            score: 0,
-            maxScore: 4,
-            status: 'Sedang Belajar',
-            completedQuestionsCount: 0,
-          });
-        }
+    // Simpan ke Firestore di latar belakang jika terhubung
+    if (isFirebaseConfigured) {
+      void firebaseService.saveUserProfile(fakeUid, profile);
+      if (profile.role === 'student') {
+        void firebaseService.saveStudentToCloud({
+          id: `std-${fakeUid.slice(0, 8)}`,
+          name: profile.name,
+          className: profile.className,
+          loginTime: new Date().toISOString().replace('T', ' ').slice(0, 16),
+          score: 0,
+          maxScore: 4,
+          status: 'Sedang Belajar',
+          completedQuestionsCount: 0,
+        });
       }
-    } catch {
-      // Abaikan kendala jaringan, profil tetap aktif secara lokal
     }
 
     // Simpan ke akun Google di authStore
@@ -453,13 +464,14 @@ export const firebaseAuthService = {
                 email,
               };
 
-        // Simpan profil lengkap ke Cloud Firestore (chemverse_users)
-        await firebaseService.saveUserProfile(cred.user.uid, profile);
+        // Simpan profil lengkap ke Cloud Firestore (chemverse_users) di latar belakang
+        void firebaseService.saveUserProfile(cred.user.uid, profile);
 
-        // Jika siswa, rekam juga ke pemantauan guru (chemverse_students)
+        // Jika siswa, rekam juga ke pemantauan guru (chemverse_students) di latar belakang
         if (role === 'student') {
-          await firebaseService.saveStudentToCloud({
+          void firebaseService.saveStudentToCloud({
             id: `std-${cred.user.uid.slice(0, 8)}`,
+            uid: cred.user.uid,
             name,
             className: className || 'Kelas 12 IPA 1',
             loginTime: new Date().toISOString().replace('T', ' ').slice(0, 16),
@@ -572,7 +584,7 @@ export const firebaseAuthService = {
                   email: user.email || email,
                   avatar: user.photoURL || undefined,
                 };
-          await firebaseService.saveUserProfile(user.uid, profile);
+          void firebaseService.saveUserProfile(user.uid, profile);
         }
 
         // Perbarui juga data di cache lokal
