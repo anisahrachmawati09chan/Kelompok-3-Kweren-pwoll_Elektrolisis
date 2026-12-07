@@ -20,6 +20,7 @@ import type { StudentProfile, UserProfile } from '../../utils/studentRecords';
 import {
   TEACHERS_LIST,
   TOPIC_OPTIONS,
+  findTeacherByClass,
   getSavedQuestions,
   saveQuestions,
   generateTeacherResponse,
@@ -49,14 +50,23 @@ export const AskTeacherView: React.FC<AskTeacherViewProps> = ({
   initialTopic,
   onOpenTeacherDashboard,
 }) => {
+  const authorClass =
+    'className' in studentProfile && studentProfile.className
+      ? studentProfile.className
+      : studentProfile.role === 'teacher'
+      ? 'Guru Kimia SMA'
+      : 'Kelas 12 IPA 1';
+
   // State pertanyaan tersimpan
   const [questions, setQuestions] = useState<TeacherQuestion[]>(() => getSavedQuestions());
 
   // State tampilan form pertanyaan baru (toggle)
   const [isFormOpen, setIsFormOpen] = useState<boolean>(!!initialTopic);
 
-  // State form pengajuan pertanyaan
-  const [selectedTeacherId, setSelectedTeacherId] = useState<string>('guru-anisah');
+  // State form pengajuan pertanyaan (otomatis memilih guru pengampu kelas siswa)
+  const [selectedTeacherId, setSelectedTeacherId] = useState<string>(
+    () => findTeacherByClass(authorClass).id
+  );
   const [selectedTopic, setSelectedTopic] = useState<string>(
     initialTopic || TOPIC_OPTIONS[3] // Default ke 'Aturan Katode & Anode (KRAO & PANIC)'
   );
@@ -92,13 +102,6 @@ export const AskTeacherView: React.FC<AskTeacherViewProps> = ({
       setToastMessage(null);
     }, 4000);
   };
-
-  const authorClass =
-    'className' in studentProfile && studentProfile.className
-      ? studentProfile.className
-      : studentProfile.role === 'teacher'
-      ? 'Guru Kimia SMA'
-      : 'Kelas 12 IPA 1';
 
   /**
    * Menyisipkan simbol atau rumus kimia tepat pada posisi kursor textarea
@@ -347,6 +350,76 @@ export const AskTeacherView: React.FC<AskTeacherViewProps> = ({
         </div>
       </section>
 
+      {/* PILIHAN GURU PENGAMPU SESUAI KELAS */}
+      <section
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))',
+          gap: '0.85rem',
+          marginBottom: '1.25rem',
+        }}
+        aria-label="Daftar Guru Pengampu Kelas"
+      >
+        {TEACHERS_LIST.map((teacher) => {
+          const isSelected = selectedTeacherId === teacher.id;
+          const isClassMatch = teacher.classes.some(
+            (c) => c.toLowerCase() === authorClass.toLowerCase()
+          );
+
+          return (
+            <button
+              key={teacher.id}
+              type="button"
+              onClick={() => {
+                setSelectedTeacherId(teacher.id);
+                setIsFormOpen(true);
+              }}
+              style={{
+                textAlign: 'left',
+                padding: '0.9rem 1rem',
+                borderRadius: '14px',
+                border: isSelected ? '2px solid #4338ca' : '1px solid #e2e8f0',
+                backgroundColor: isSelected ? '#eef2ff' : '#ffffff',
+                cursor: 'pointer',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '0.35rem',
+                boxShadow: '0 2px 6px rgba(15, 23, 42, 0.04)',
+                transition: 'all 0.15s ease',
+              }}
+              title={`Pilih ${teacher.name} (${teacher.classesLabel})`}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
+                <span style={{ fontWeight: 700, fontSize: '0.9rem', color: '#1e1b4b' }}>
+                  {teacher.name}
+                </span>
+                {isClassMatch && (
+                  <span
+                    style={{
+                      fontSize: '0.68rem',
+                      fontWeight: 700,
+                      backgroundColor: '#dcfce7',
+                      color: '#166534',
+                      padding: '0.15rem 0.5rem',
+                      borderRadius: '9999px',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    Kelas Anda
+                  </span>
+                )}
+              </div>
+              <span style={{ fontSize: '0.78rem', color: '#4338ca', fontWeight: 600 }}>
+                Mengampu: {teacher.classesLabel}
+              </span>
+              <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                {teacher.role}
+              </span>
+            </button>
+          );
+        })}
+      </section>
+
       {/* 2. FORMULIR AJUKAN PERTANYAAN BARU (INTERAKTIF & COLLAPSIBLE) */}
       {isFormOpen && (
         <section className="ask-question-card" style={{ animation: 'fadeIn 0.2s ease-out' }}>
@@ -385,10 +458,13 @@ export const AskTeacherView: React.FC<AskTeacherViewProps> = ({
                 >
                   {TEACHERS_LIST.map((t) => (
                     <option key={t.id} value={t.id}>
-                      {t.name} ({t.role})
+                      {t.name} — {t.classesLabel} ({t.role})
                     </option>
                   ))}
                 </select>
+                <span style={{ fontSize: '0.75rem', color: '#4338ca', marginTop: '0.25rem', display: 'block' }}>
+                  Mengampu: <strong>{selectedTeacher.classesLabel}</strong>
+                </span>
               </div>
 
               <div className="form-field-group">

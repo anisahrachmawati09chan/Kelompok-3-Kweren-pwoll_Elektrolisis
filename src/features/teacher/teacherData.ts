@@ -8,6 +8,8 @@ export interface Teacher {
   name: string;
   title: string;
   role: string;
+  classes: string[];
+  classesLabel: string;
   avatarInitials: string;
   avatarBg: string;
   status: 'online' | 'busy' | 'offline';
@@ -50,6 +52,8 @@ export const TEACHERS_LIST: Teacher[] = [
     name: 'Anisah Rachmawati, S.Pd',
     title: 'Guru Pengampu Kimia Kelas XII',
     role: 'Spesialis Elektrokimia & Praktikum Sel',
+    classes: ['Kelas 12 IPA 1', 'Fase F - Kimia 1'],
+    classesLabel: 'Kelas 12 IPA 1 & Fase F - Kimia 1',
     avatarInitials: 'AR',
     avatarBg: 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)',
     status: 'online',
@@ -64,6 +68,8 @@ export const TEACHERS_LIST: Teacher[] = [
     name: 'Affriza Sefi Azzahra, S.Pd',
     title: 'Guru Kimia & Pembina Olimpiade Kimia (OSN)',
     role: 'Spesialis Stoikiometri & Hukum Faraday',
+    classes: ['Kelas 12 IPA 2', 'Fase F - Kimia 2'],
+    classesLabel: 'Kelas 12 IPA 2 & Fase F - Kimia 2',
     avatarInitials: 'AS',
     avatarBg: 'linear-gradient(135deg, #0284c7 0%, #06b6d4 100%)',
     status: 'online',
@@ -78,6 +84,8 @@ export const TEACHERS_LIST: Teacher[] = [
     name: 'Siti Fatimatuz Zahroh, S.Pd',
     title: 'Guru Kimia Fase F SMA',
     role: 'Spesialis Konsep Dasar & Evaluasi Belajar',
+    classes: ['Kelas 12 IPA 3'],
+    classesLabel: 'Kelas 12 IPA 3',
     avatarInitials: 'SF',
     avatarBg: 'linear-gradient(135deg, #ec4899 0%, #f43f5e 100%)',
     status: 'busy',
@@ -88,6 +96,17 @@ export const TEACHERS_LIST: Teacher[] = [
     bio: 'Mengajar kimia dengan pendekatan visual dan kontekstual kehidupan sehari-hari (penyepuhan logam, baterai).',
   },
 ];
+
+/**
+ * Mencari guru pengampu default berdasarkan nama kelas siswa
+ */
+export function findTeacherByClass(className: string): Teacher {
+  const normalized = className.trim().toLowerCase();
+  return (
+    TEACHERS_LIST.find((t) => t.classes.some((c) => c.toLowerCase() === normalized)) ||
+    TEACHERS_LIST[0]
+  );
+}
 
 export const TOPIC_OPTIONS = [
   'Bab 1.1: Konsep Reaksi Oksidasi & Reduksi',
