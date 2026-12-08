@@ -22,7 +22,7 @@ import {
   STORAGE_KEY_TEACHER_QUESTIONS,
 } from './features/teacher/teacherData';
 import type { UserProfile, StudentRecord } from './utils/studentRecords';
-import { studentRecordStore } from './utils/studentRecords';
+import { studentRecordStore, STORAGE_KEY_STUDENTS } from './utils/studentRecords';
 import type { QuizQuestion } from './data/questionsData';
 import { questionStore } from './data/questionsData';
 import { isFirebaseConfigured } from './config/firebase';
@@ -111,6 +111,7 @@ function App() {
       try {
         const cloudStudents = await firebaseService.fetchStudentsFromCloud();
         if (isMounted && cloudStudents && cloudStudents.length > 0) {
+          studentRecordStore.saveAll(cloudStudents);
           setStudents(cloudStudents);
         }
 
@@ -138,6 +139,7 @@ function App() {
 
     const unsubscribeStudents = firebaseService.subscribeStudents((cloudList) => {
       if (isMounted && cloudList.length > 0) {
+        studentRecordStore.saveAll(cloudList);
         setStudents(cloudList);
       }
     });
@@ -150,7 +152,7 @@ function App() {
   }, []);
 
   /**
-   * Sinkronisasi pertanyaan diskusi siswa antar tab browser (mode lokal)
+   * Sinkronisasi pertanyaan diskusi & nilai siswa antar tab browser (mode lokal)
    */
   useEffect(() => {
     const handleStorageChange = (e: StorageEvent) => {
@@ -159,6 +161,15 @@ function App() {
           const parsed = JSON.parse(e.newValue);
           if (Array.isArray(parsed)) {
             setTeacherQuestions(parsed);
+          }
+        } catch {
+          // Abaikan JSON tidak valid
+        }
+      } else if (e.key === STORAGE_KEY_STUDENTS && e.newValue) {
+        try {
+          const parsed = JSON.parse(e.newValue);
+          if (Array.isArray(parsed)) {
+            setStudents(parsed);
           }
         } catch {
           // Abaikan JSON tidak valid
@@ -258,13 +269,16 @@ function App() {
         score,
         maxScore,
         wrongCount,
-        wrongQuestions
+        wrongQuestions,
+        userProfile.className
       );
       setStudents(updated);
 
       // Sinkronkan nilai dan kesalahan terbaru ke Cloud Firestore jika terhubung
       if (isFirebaseConfigured) {
-        const currentStudent = updated.find((s) => s.name === userProfile.name);
+        const currentStudent = updated.find(
+          (s) => s.name.toLowerCase() === userProfile.name.toLowerCase()
+        );
         if (currentStudent) {
           firebaseService.saveStudentToCloud(currentStudent);
         }

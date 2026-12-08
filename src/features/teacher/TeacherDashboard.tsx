@@ -225,9 +225,9 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
   const avgScore =
     totalStudents > 0
       ? (
-          students.reduce((acc, curr) => acc + (curr.score / (curr.maxScore || 1)) * 100, 0) /
-          totalStudents
-        ).toFixed(1)
+        students.reduce((acc, curr) => acc + (curr.score / (curr.maxScore || 1)) * 100, 0) /
+        totalStudents
+      ).toFixed(1)
       : '0';
 
   // Handler Buka Modal Tambah Soal
@@ -326,9 +326,9 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
     }
   };
 
-  // Handler Export ke Excel
+  // Handler Export ke Excel (mengikuti filter pencarian & kelas aktif)
   const handleExportExcel = () => {
-    exportStudentsToExcel(students);
+    exportStudentsToExcel(filteredStudents, selectedClassFilter);
   };
 
   return (
@@ -360,9 +360,8 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
         <div className="teacher-header-actions">
           {/* Status Koneksi Firebase */}
           <div
-            className={`cloud-status-pill ${
-              isFirebaseConnected ? 'cloud-online' : 'cloud-offline'
-            }`}
+            className={`cloud-status-pill ${isFirebaseConnected ? 'cloud-online' : 'cloud-offline'
+              }`}
             title={
               isFirebaseConnected
                 ? 'Cloud Firestore Terhubung: Data siswa & soal tersinkronisasi online.'
@@ -506,10 +505,14 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
               type="button"
               className="btn btn-primary teacher-export-btn"
               onClick={handleExportExcel}
-              title="Unduh seluruh data nilai siswa ke format Microsoft Excel (.CSV)"
+              title="Unduh rekap nilai 1.6 Cek Pemahaman siswa ke format Microsoft Excel (.CSV)"
             >
               <FileSpreadsheet size={18} />
-              <span>Export ke Excel (.CSV)</span>
+              <span>
+                {selectedClassFilter === 'Semua'
+                  ? 'Rekap Excel (.CSV)'
+                  : `Rekap Excel (${selectedClassFilter})`}
+              </span>
             </button>
           </div>
 
@@ -523,7 +526,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                     <th>Nama Lengkap Siswa</th>
                     <th>Kelas</th>
                     <th>Waktu Login</th>
-                    <th>Skor Diperoleh</th>
+                    <th>Skor 1.6 Cek Pemahaman</th>
                     <th>Kesalahan</th>
                     <th>Persentase</th>
                     <th>Status Pengerjaan</th>
@@ -538,8 +541,8 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                         typeof s.wrongCount === 'number'
                           ? s.wrongCount
                           : isComplete
-                          ? Math.max(0, (s.maxScore || 1) - s.score)
-                          : null;
+                            ? Math.max(0, (s.maxScore || 1) - s.score)
+                            : null;
 
                       return (
                         <tr key={s.id}>
@@ -569,9 +572,8 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                             ) : (
                               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem' }}>
                                 <span
-                                  className={`table-percent-badge ${
-                                    wrongCount === 0 ? 'badge-high' : 'badge-mid'
-                                  }`}
+                                  className={`table-percent-badge ${wrongCount === 0 ? 'badge-high' : 'badge-mid'
+                                    }`}
                                 >
                                   {wrongCount} Salah
                                 </span>
@@ -585,18 +587,16 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                           </td>
                           <td>
                             <span
-                              className={`table-percent-badge ${
-                                percent >= 75 ? 'badge-high' : 'badge-mid'
-                              }`}
+                              className={`table-percent-badge ${percent >= 75 ? 'badge-high' : 'badge-mid'
+                                }`}
                             >
                               {percent}%
                             </span>
                           </td>
                           <td>
                             <span
-                              className={`status-pill ${
-                                isComplete ? 'status-finished' : 'status-learning'
-                              }`}
+                              className={`status-pill ${isComplete ? 'status-finished' : 'status-learning'
+                                }`}
                             >
                               {isComplete && <CheckCircle2 size={12} />}
                               <span>{s.status}</span>
@@ -764,9 +764,8 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
             <div className="teacher-stat-card">
               <span className="stat-card-label">Menunggu Jawaban Guru</span>
               <div
-                className={`stat-card-val ${
-                  waitingQuestionsCount > 0 ? 'text-warning-amber' : 'text-success'
-                }`}
+                className={`stat-card-val ${waitingQuestionsCount > 0 ? 'text-warning-amber' : 'text-success'
+                  }`}
               >
                 {waitingQuestionsCount} Pertanyaan
               </div>
@@ -861,9 +860,8 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                     <div className="q-card-top-bar">
                       <div className="q-ask-badges-row">
                         <span
-                          className={`status-pill ${
-                            isWaiting ? 'status-learning' : 'status-finished'
-                          }`}
+                          className={`status-pill ${isWaiting ? 'status-learning' : 'status-finished'
+                            }`}
                         >
                           {isWaiting ? <Clock size={12} /> : <CheckCircle2 size={12} />}
                           <span>{isWaiting ? 'Menunggu Jawaban' : 'Sudah Dijawab'}</span>
@@ -928,9 +926,8 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                         {q.replies.map((reply) => (
                           <div
                             key={reply.id}
-                            className={`reply-card ${
-                              reply.senderType === 'teacher' ? 'teacher-reply' : 'student-reply'
-                            }`}
+                            className={`reply-card ${reply.senderType === 'teacher' ? 'teacher-reply' : 'student-reply'
+                              }`}
                           >
                             <div className="reply-header">
                               <div className="reply-author">

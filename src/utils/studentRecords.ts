@@ -37,7 +37,7 @@ export interface TeacherProfile {
 
 export type UserProfile = StudentProfile | TeacherProfile;
 
-const STORAGE_KEY_STUDENTS = 'chemverse_students_list_v2';
+export const STORAGE_KEY_STUDENTS = 'chemverse_students_list_v2';
 
 const INITIAL_STUDENT_RECORDS: StudentRecord[] = [
   {
@@ -112,13 +112,25 @@ export const studentRecordStore = {
     return INITIAL_STUDENT_RECORDS;
   },
 
+  saveAll(records: StudentRecord[]): void {
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        localStorage.setItem(STORAGE_KEY_STUDENTS, JSON.stringify(records));
+      }
+    } catch (err) {
+      console.warn('Gagal menyimpan rekam siswa:', err);
+    }
+  },
+
   recordLogin(name: string, className: string, uid?: string): StudentRecord[] {
     const list = this.getAll();
-    // Cari berdasarkan uid (unik) jika ada, fallback ke nama+kelas
+    // Cari berdasarkan uid (unik) jika ada, fallback ke nama+kelas atau nama
     const existingIndex = uid
-      ? list.findIndex((s) => s.uid === uid)
+      ? list.findIndex((s) => s.uid === uid || s.name.toLowerCase() === name.toLowerCase())
       : list.findIndex(
-          (s) => s.name.toLowerCase() === name.toLowerCase() && s.className === className
+          (s) =>
+            (s.name.toLowerCase() === name.toLowerCase() && s.className === className) ||
+            s.name.toLowerCase() === name.toLowerCase()
         );
 
     const now = new Date();
@@ -131,6 +143,7 @@ export const studentRecordStore = {
 
     if (existingIndex >= 0) {
       list[existingIndex].loginTime = timeStr;
+      list[existingIndex].className = className || list[existingIndex].className;
       if (uid) list[existingIndex].uid = uid;
     } else {
       list.unshift({
@@ -140,7 +153,9 @@ export const studentRecordStore = {
         className,
         loginTime: timeStr,
         score: 0,
-        maxScore: 4,
+        maxScore: 9,
+        wrongCount: undefined,
+        wrongQuestions: [],
         status: 'Sedang Belajar',
         completedQuestionsCount: 0,
         attempts: [],
@@ -148,55 +163,59 @@ export const studentRecordStore = {
       });
     }
 
-    try {
-      if (typeof window !== 'undefined' && window.localStorage) {
-        localStorage.setItem(STORAGE_KEY_STUDENTS, JSON.stringify(list));
-      }
-    } catch (err) {
-      console.warn('Gagal menyimpan rekam siswa:', err);
-    }
-
+    this.saveAll(list);
     return list;
   },
 
   updateScore(
     id: string,
     score: number,
-    maxScore: number = 4,
+    maxScore: number = 9,
     wrongCount?: number,
-    wrongQuestions?: string[]
+    wrongQuestions?: string[],
+    fallbackClassName: string = 'Kelas 12 IPA 1'
   ): StudentRecord[] {
     const list = this.getAll();
     // Cari berdasarkan id unik atau uid, fallback ke nama
-    const existing = list.find((s) => s.id === id || s.uid === id || s.name.toLowerCase() === id.toLowerCase());
+    let existing = list.find((s) => s.id === id || s.uid === id || s.name.toLowerCase() === id.toLowerCase());
+    const computedWrong = typeof wrongCount === 'number' ? wrongCount : Math.max(0, maxScore - score);
+    const nowStr = new Date().toISOString().replace('T', ' ').slice(0, 16);
 
-    if (existing) {
-      const computedWrong = typeof wrongCount === 'number' ? wrongCount : Math.max(0, maxScore - score);
-      existing.score = score;
-      existing.maxScore = maxScore;
-      existing.wrongCount = computedWrong;
-      existing.wrongQuestions = wrongQuestions ?? existing.wrongQuestions ?? [];
-      existing.completedQuestionsCount = maxScore;
-      existing.status = 'Selesai Latihan';
-
-      // Tambahkan ke riwayat percobaan
-      if (!existing.attempts) existing.attempts = [];
-      existing.attempts.push({
-        attemptId: `att-${Date.now()}`,
-        timestamp: new Date().toISOString().replace('T', ' ').slice(0, 16),
+    if (!existing) {
+      existing = {
+        id: `std-${Date.now()}`,
+        name: id,
+        className: fallbackClassName,
+        loginTime: nowStr,
         score,
         maxScore,
-      });
-
-      try {
-        if (typeof window !== 'undefined' && window.localStorage) {
-          localStorage.setItem(STORAGE_KEY_STUDENTS, JSON.stringify(list));
-        }
-      } catch (err) {
-        console.warn('Gagal memperbarui nilai siswa:', err);
-      }
+        wrongCount: computedWrong,
+        wrongQuestions: wrongQuestions ?? [],
+        status: 'Selesai Latihan',
+        completedQuestionsCount: maxScore,
+        attempts: [],
+        instrumentVersion: 'v1.0',
+      };
+      list.unshift(existing);
     }
 
+    existing.score = score;
+    existing.maxScore = maxScore;
+    existing.wrongCount = computedWrong;
+    existing.wrongQuestions = wrongQuestions ?? existing.wrongQuestions ?? [];
+    existing.completedQuestionsCount = maxScore;
+    existing.status = 'Selesai Latihan';
+
+    // Tambahkan ke riwayat percobaan
+    if (!existing.attempts) existing.attempts = [];
+    existing.attempts.push({
+      attemptId: `att-${Date.now()}`,
+      timestamp: nowStr,
+      score,
+      maxScore,
+    });
+
+    this.saveAll(list);
     return list;
   },
 
@@ -253,13 +272,16 @@ export const studentRecordStore = {
  * Fungsi untuk mengunduh rekapitulasi data dan nilai siswa ke berkas CSV yang ramah Microsoft Excel.
  * Menggunakan UTF-8 BOM (\uFEFF) dan pemisah titik koma/koma agar format karakter dan tabel rapi di Excel.
  */
-export function exportStudentsToExcel(students: StudentRecord[]): void {
+export function exportStudentsToExcel(
+  students: StudentRecord[],
+  classFilterLabel?: string
+): void {
   const headers = [
     'No',
     'Nama Siswa',
     'Kelas',
     'Waktu Login Terakhir',
-    'Skor Diperoleh',
+    'Skor Cek Pemahaman (1.6)',
     'Skor Maksimal',
     'Jumlah Kesalahan',
     'Soal Salah',
@@ -299,8 +321,12 @@ export function exportStudentsToExcel(students: StudentRecord[]): void {
   const link = document.createElement('a');
 
   const dateStr = new Date().toISOString().slice(0, 10);
+  const suffix =
+    classFilterLabel && classFilterLabel !== 'Semua'
+      ? `_${classFilterLabel.replace(/[^a-zA-Z0-9]+/g, '_')}`
+      : '';
   link.setAttribute('href', url);
-  link.setAttribute('download', `Rekap_Nilai_Siswa_ChemVerse_${dateStr}.csv`);
+  link.setAttribute('download', `Rekap_Nilai_Siswa_ChemVerse${suffix}_${dateStr}.csv`);
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
